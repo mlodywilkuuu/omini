@@ -3,445 +3,925 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TV Station Tycoon</title>
+<title>Media Holding & Stock Tycoon</title>
 <style>
   :root {
-    --bg1: #0b0f19;
-    --bg2: #161b2e;
-    --glass: rgba(255, 255, 255, 0.05);
-    --glass-border: rgba(255, 255, 255, 0.12);
-    --accent: #3b82f6;
-    --accent2: #8b5cf6;
+    --bg-dark: #060913;
+    --grad-1: #3b82f6;
+    --grad-2: #a855f7;
+    --glass-bg: rgba(15, 22, 38, 0.58);
+    --glass-card: rgba(255, 255, 255, 0.045);
+    --glass-hover: rgba(255, 255, 255, 0.085);
+    --glass-border: rgba(255, 255, 255, 0.11);
+    --text: #f8fafc;
+    --muted: #94a3b8;
     --green: #10b981;
     --red: #ef4444;
     --yellow: #f59e0b;
-    --text: #f8fafc;
-    --muted: #94a3b8;
+    --cyan: #06b6d4;
   }
 
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; }
 
   body {
-    background: linear-gradient(135deg, var(--bg1), var(--bg2), #0f172a);
-    background-size: 300% 300%;
-    animation: bgShift 14s ease infinite;
+    background-color: var(--bg-dark);
     color: var(--text);
     min-height: 100vh;
-    padding: 20px;
+    display: flex;
+    overflow-x: hidden;
   }
 
-  @keyframes bgShift {
-    0% { background-position: 0% 50%; }
-    50% { background-position: 100% 50%; }
-    100% { background-position: 0% 50%; }
+  /* Ambient Gradient Orbs */
+  .bg-orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(115px);
+    z-index: -1;
+    opacity: 0.42;
+    animation: floatOrb 18s ease-in-out infinite alternate;
+  }
+  .orb-1 { width: 540px; height: 540px; background: linear-gradient(135deg, var(--grad-1), #1d4ed8); top: -120px; left: -100px; }
+  .orb-2 { width: 500px; height: 500px; background: linear-gradient(135deg, var(--grad-2), #db2777); bottom: -140px; right: -80px; animation-delay: -8s; }
+  @keyframes floatOrb { 0% { transform: translate(0,0) scale(1); } 100% { transform: translate(55px, 35px) scale(1.1); } }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 270px;
+    height: 100vh;
+    background: rgba(9, 13, 24, 0.68);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border-right: 1px solid var(--glass-border);
+    padding: 22px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 50;
   }
 
-  .container { max-width: 1200px; margin: 0 auto; }
-
-  /* Floating Top Bar */
-  .topbar {
-    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 15px;
-    background: rgba(15, 23, 42, 0.75);
-    backdrop-filter: blur(16px);
-    border: 1px solid var(--glass-border);
-    border-radius: 18px;
-    padding: 14px 24px;
-    margin-bottom: 20px;
-    position: sticky; top: 15px; z-index: 100;
+  .brand { padding: 0 8px 18px; border-bottom: 1px solid var(--glass-border); margin-bottom: 16px; }
+  .brand-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;
+    padding: 4px 10px; border-radius: 20px;
+    background: linear-gradient(90deg, rgba(59,130,246,0.25), rgba(168,85,247,0.25));
+    border: 1px solid rgba(168,85,247,0.35); color: #e9d5ff; margin-bottom: 8px;
   }
-
-  .station-brand { display: flex; align-items: center; gap: 12px; }
-  .live-dot {
-    width: 12px; height: 12px; border-radius: 50%; background: var(--red);
-    box-shadow: 0 0 12px var(--red); animation: pulse 1.2s infinite;
-  }
+  .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); box-shadow: 0 0 8px var(--red); animation: pulse 1.2s infinite; }
   @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 
-  .station-name {
-    font-size: 1.25rem; font-weight: 800; letter-spacing: 0.5px;
+  .brand h1 {
+    font-size: 1.32rem; font-weight: 800;
     background: linear-gradient(90deg, #60a5fa, #c084fc);
     -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     cursor: pointer;
   }
+  .brand p { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
 
-  .stats { display: flex; flex-wrap: wrap; gap: 18px; }
-  .stat-box {
-    background: var(--glass); border: 1px solid var(--glass-border);
-    padding: 8px 14px; border-radius: 12px; font-size: 0.9rem;
+  .menu { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
+  .menu button {
+    display: flex; align-items: center; justify-content: space-between;
+    width: 100%; text-align: left;
+    background: transparent; border: 1px solid transparent;
+    color: var(--muted); padding: 11px 14px; border-radius: 13px;
+    font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: 0.2s;
   }
-  .stat-box span { font-weight: 700; margin-left: 5px; }
-  .money { color: var(--green); }
-  .viewers { color: #60a5fa; }
-  .rep { color: var(--yellow); }
-
-  /* Nav */
-  .nav { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
-  .nav button {
-    background: var(--glass); border: 1px solid var(--glass-border); color: var(--text);
-    padding: 10px 18px; border-radius: 12px; cursor: pointer; font-weight: 600;
-    backdrop-filter: blur(10px); transition: 0.2s;
-  }
-  .nav button:hover, .nav button.active {
-    background: linear-gradient(135deg, var(--accent), var(--accent2));
-    border-color: transparent;
+  .menu button:hover { background: var(--glass-card); color: var(--text); }
+  .menu button.active {
+    background: linear-gradient(135deg, rgba(59,130,246,0.26), rgba(168,85,247,0.26));
+    border-color: rgba(168,85,247,0.42); color: #fff;
   }
 
-  /* Grid & Cards */
-  .grid { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
-  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .offer-counter {
+    background: var(--red); color: #fff; font-size: 0.7rem; font-weight: 800;
+    padding: 2px 7px; border-radius: 10px;
+  }
+
+  .sidebar-footer { border-top: 1px solid var(--glass-border); padding-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+
+  /* MAIN */
+  .main { flex: 1; padding: 22px 28px; max-width: 1460px; margin: 0 auto; }
+
+  .hud {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    background: var(--glass-bg); backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border); border-radius: 20px;
+    padding: 14px 22px; margin-bottom: 22px;
+  }
+  .hud-stats { display: flex; flex-wrap: wrap; gap: 12px; }
+  .pill {
+    background: var(--glass-card); border: 1px solid var(--glass-border);
+    padding: 8px 14px; border-radius: 13px; font-size: 0.84rem; color: var(--muted);
+  }
+  .pill strong { color: var(--text); margin-left: 5px; font-size: 0.93rem; }
+  .green { color: var(--green) !important; }
+  .blue { color: #60a5fa !important; }
+  .yellow { color: var(--yellow) !important; }
+  .red { color: var(--red) !important; }
+  .cyan { color: var(--cyan) !important; }
+
+  /* LAYOUT */
+  .grid-2 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 20px; }
+  .grid-equal { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 20px; }
+  @media (max-width: 1024px) {
+    body { flex-direction: column; }
+    .sidebar { width: 100%; height: auto; position: static; }
+    .grid-2 { grid-template-columns: 1fr; }
+  }
 
   .card {
-    background: var(--glass);
-    backdrop-filter: blur(14px);
-    border: 1px solid var(--glass-border);
-    border-radius: 18px;
-    padding: 20px;
+    background: var(--glass-bg); backdrop-filter: blur(18px);
+    border: 1px solid var(--glass-border); border-radius: 20px;
+    padding: 20px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
   }
-  .card h2 { font-size: 1.1rem; margin-bottom: 15px; color: #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
-
-  /* Schedule Slots */
-  .slot {
+  .card-header {
     display: flex; justify-content: space-between; align-items: center;
-    background: rgba(255,255,255,0.03); border: 1px solid var(--glass-border);
-    padding: 12px 16px; border-radius: 12px; margin-bottom: 10px;
+    margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--glass-border);
   }
-  .slot.on-air {
-    border-color: var(--accent);
-    background: rgba(59, 130, 246, 0.12);
-  }
-  .slot-time { font-weight: 700; color: var(--muted); width: 70px; }
-  .slot-info { flex: 1; }
-  .slot-title { font-weight: 600; }
-  .slot-meta { font-size: 0.8rem; color: var(--muted); }
+  .card-header h2 { font-size: 1.05rem; font-weight: 700; }
 
-  select, input {
-    background: #1e293b; color: var(--text); border: 1px solid var(--glass-border);
-    padding: 8px 12px; border-radius: 10px; outline: none;
+  /* INPUTS & BUTTONS */
+  .form-group { display: flex; flex-direction: column; gap: 10px; }
+  input, select {
+    background: rgba(12, 18, 34, 0.8); border: 1px solid var(--glass-border);
+    color: var(--text); padding: 10px 13px; border-radius: 11px; font-size: 0.88rem; outline: none;
   }
+  input:focus, select:focus { border-color: #8b5cf6; }
 
   .btn {
-    background: linear-gradient(135deg, var(--accent), var(--accent2));
-    border: none; color: white; padding: 9px 16px; border-radius: 10px;
-    font-weight: 600; cursor: pointer; transition: 0.2s;
+    background: linear-gradient(135deg, var(--grad-1), var(--grad-2));
+    border: none; color: #fff; padding: 9px 16px; border-radius: 11px;
+    font-weight: 600; font-size: 0.85rem; cursor: pointer; transition: 0.2s;
   }
-  .btn:hover { opacity: 0.9; transform: translateY(-1px); }
-  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
-  .btn-sm { padding: 6px 12px; font-size: 0.85rem; }
-  .btn-danger { background: var(--red); }
+  .btn:hover { opacity: 0.92; transform: translateY(-1px); }
+  .btn:disabled { opacity: 0.38; cursor: not-allowed; transform: none; }
+  .btn-ghost { background: var(--glass-card); border: 1px solid var(--glass-border); }
+  .btn-green { background: linear-gradient(135deg, #10b981, #059669); }
+  .btn-danger { background: linear-gradient(135deg, #ef4444, #b91c1c); }
+  .btn-sm { padding: 6px 11px; font-size: 0.78rem; border-radius: 9px; }
 
-  /* Market & Production items */
-  .item-list { display: flex; flex-direction: column; gap: 10px; }
-  .item {
-    display: flex; justify-content: space-between; align-items: center; gap: 10px;
-    background: rgba(255,255,255,0.03); border: 1px solid var(--glass-border);
-    padding: 12px; border-radius: 12px;
+  /* ROWS & BADGES */
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .row-box {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    background: var(--glass-card); border: 1px solid var(--glass-border);
+    padding: 13px 15px; border-radius: 14px; transition: 0.2s;
   }
-  .tag {
-    font-size: 0.72rem; padding: 3px 8px; border-radius: 6px;
-    background: rgba(139, 92, 246, 0.25); color: #ddd6fe; font-weight: 600;
-  }
+  .row-box:hover { background: var(--glass-hover); }
+  .row-box.on-air { border-color: #60a5fa; background: linear-gradient(90deg, rgba(59,130,246,0.18), rgba(168,85,247,0.12)); }
 
-  /* Ticker */
+  .badge {
+    display: inline-block; font-size: 0.7rem; font-weight: 700; padding: 3px 8px; border-radius: 7px;
+    background: rgba(168, 85, 247, 0.22); color: #e9d5ff; border: 1px solid rgba(168, 85, 247, 0.3);
+  }
+  .badge-blue { background: rgba(59, 130, 246, 0.22); color: #bfdbfe; border-color: rgba(59, 130, 246, 0.3); }
+  .badge-green { background: rgba(16, 185, 129, 0.22); color: #a7f3d0; border-color: rgba(16, 185, 129, 0.3); }
+  .badge-yellow { background: rgba(245, 158, 11, 0.22); color: #fde68a; border-color: rgba(245, 158, 11, 0.3); }
+
+  .channel-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .ch-pill {
+    padding: 8px 15px; border-radius: 11px; font-size: 0.84rem; font-weight: 600;
+    background: var(--glass-card); border: 1px solid var(--glass-border); color: var(--muted); cursor: pointer;
+  }
+  .ch-pill.active { background: linear-gradient(135deg, var(--grad-1), var(--grad-2)); color: #fff; border-color: transparent; }
+
+  .progress-wrap { margin-top: 7px; background: rgba(255,255,255,0.08); height: 6px; border-radius: 6px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--grad-1), var(--grad-2)); transition: 0.3s; }
+
   .ticker {
-    margin-top: 20px; background: rgba(15, 23, 42, 0.85);
-    border: 1px solid var(--glass-border); border-radius: 12px;
-    padding: 10px 16px; display: flex; align-items: center; gap: 12px; overflow: hidden;
+    margin-top: 22px; background: var(--glass-bg); backdrop-filter: blur(18px);
+    border: 1px solid var(--glass-border); border-radius: 15px;
+    padding: 11px 16px; display: flex; align-items: center; gap: 12px;
   }
-  .ticker-badge {
-    background: var(--red); color: white; font-weight: 800; font-size: 0.75rem;
-    padding: 4px 8px; border-radius: 6px; white-space: nowrap;
-  }
-  .ticker-text { font-size: 0.9rem; color: #cbd5e1; white-space: nowrap; }
+  .ticker-tag { background: linear-gradient(135deg, #ef4444, #dc2626); padding: 4px 9px; border-radius: 7px; font-size: 0.7rem; font-weight: 800; white-space: nowrap; }
+  .ticker-msg { font-size: 0.86rem; color: #cbd5e1; }
 
-  .hidden { display: none; }
+  .hidden { display: none !important; }
 </style>
 </head>
 <body>
 
-<div class="container">
-  <!-- TOPBAR -->
-  <div class="topbar">
-    <div class="station-brand">
-      <div class="live-dot"></div>
-      <div class="station-name" id="stationName" title="Kliknij, aby zmienić nazwę" onclick="renameStation()">TVZ ONE</div>
-      <span class="tag" id="clockDisplay">Dzień 1 | 08:00</span>
+<div class="bg-orb orb-1"></div>
+<div class="bg-orb orb-2"></div>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div>
+    <div class="brand">
+      <div class="brand-badge"><span class="live-dot"></span> HOLDING LIVE</div>
+      <h1 id="holdingTitle" onclick="renameHolding()" title="Kliknij, aby zmienić nazwę">TVZ MEDIA GROUP</h1>
+      <p id="clockText">Dzień 1 • 08:00</p>
     </div>
-    <div class="stats">
-      <div class="stat-box">Budżet:<span class="money" id="moneyDisplay">50 000 PLN</span></div>
-      <div class="stat-box">Widzowie:<span class="viewers" id="viewersDisplay">0</span></div>
-      <div class="stat-box">Reputacja:<span class="rep" id="repDisplay">10%</span></div>
+
+    <nav class="menu">
+      <button class="active" onclick="nav('schedule', this)"><span>📺 Ramówka TV</span></button>
+      <button onclick="nav('channels', this)"><span>📡 Kanały TV</span></button>
+      <button onclick="nav('streaming', this)"><span>📱 Platformy Streamingowe</span></button>
+      <button onclick="nav('subsidiaries', this)"><span>🏢 Spółki w Holdingu</span></button>
+      <button onclick="nav('stock', this)">
+        <span>📈 Giełda i Przejęcia</span>
+        <span class="offer-counter hidden" id="offerBadge">0</span>
+      </button>
+      <button onclick="nav('studio', this)"><span>🎬 Rynek Filmów i Studio</span></button>
+      <button onclick="nav('finance', this)"><span>💰 Reklamy i Sprzęt</span></button>
+    </nav>
+  </div>
+
+  <div class="sidebar-footer">
+    <button class="btn btn-ghost btn-sm" id="speedBtn" onclick="toggleSpeed()">⏩ Prędkość: 1x</button>
+    <button class="btn btn-danger btn-sm" onclick="resetGame()">🗑️ Resetuj grę</button>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <!-- TOP HUD -->
+  <div class="hud">
+    <div class="hud-stats">
+      <div class="pill">Budżet:<strong class="green" id="hudMoney">180 000 PLN</strong></div>
+      <div class="pill">Widzowie TV:<strong class="blue" id="hudViewers">0</strong></div>
+      <div class="pill">Subskrybenci VOD:<strong class="cyan" id="hudSubs">0</strong></div>
+      <div class="pill">Reputacja:<strong class="yellow" id="hudRep">18%</strong></div>
+      <div class="pill">Spółki / Kanały:<strong id="hudCounts">1 / 1</strong></div>
     </div>
-    <div style="display:flex; gap:8px;">
-      <button class="btn btn-sm" id="speedBtn" onclick="toggleSpeed()">Prędkość: 1x</button>
-      <button class="btn btn-sm btn-danger" onclick="resetGame()">Reset</button>
+    <div style="font-size:0.82rem; color:var(--muted);">
+      Bilans / pasmo: <strong id="hudNet" class="green">+0 PLN</strong>
     </div>
   </div>
 
-  <!-- NAVIGATION -->
-  <div class="nav">
-    <button class="active" onclick="switchTab('schedule', this)">Ramówka Dnia</button>
-    <button onclick="switchTab('market', this)">Rynek Licencji</button>
-    <button onclick="switchTab('studio', this)">Własna Produkcja</button>
-    <button onclick="switchTab('ads', this)">Reklamy i Sprzęt</button>
-  </div>
+  <!-- 1. SCHEDULE -->
+  <section id="view-schedule">
+    <div class="channel-bar" id="scheduleChannelTabs"></div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <h2 id="activeChannelHeader">Ramówka</h2>
+          <span class="badge badge-blue" id="activeChannelOwnerBadge">Spółka</span>
+        </div>
+        <div class="list" id="scheduleSlots"></div>
+      </div>
 
-  <!-- TAB: SCHEDULE -->
-  <div id="tab-schedule" class="grid">
-    <div class="card">
-      <h2>Ramówka (6 pasm dziennie) <span style="font-size:0.8rem; color:var(--muted);">Wybierz program dla każdej godziny</span></h2>
-      <div id="scheduleList"></div>
-    </div>
-    <div class="card">
-      <h2>Transmisja na żywo</h2>
-      <div id="livePanel">
-        <p style="color:var(--muted); margin-bottom:10px;">Aktualnie na antenie:</p>
-        <h3 id="currentShowTitle" style="font-size:1.3rem; margin-bottom:6px;">Brak emisji</h3>
-        <p id="currentShowStats" style="font-size:0.9rem; color:#94a3b8; margin-bottom:16px;">-</p>
-        <div style="background:rgba(255,255,255,0.04); padding:12px; border-radius:12px; font-size:0.85rem;">
-          <div>Przychód z reklam / pasmo: <strong class="money" id="adIncomePreview">0 PLN</strong></div>
-          <div style="margin-top:6px;">Koszt utrzymania stacji / pasmo: <strong style="color:var(--red);" id="upkeepPreview">800 PLN</strong></div>
+      <div class="card">
+        <div class="card-header">
+          <h2>Emisja Na Żywo</h2>
+          <span class="badge">ON-AIR</span>
+        </div>
+        <p style="color:var(--muted); font-size:0.84rem;">Teraz na antenie:</p>
+        <h3 id="liveShowName" style="font-size:1.25rem; margin:6px 0 4px;">-</h3>
+        <p id="liveShowMeta" style="color:var(--muted); font-size:0.84rem; margin-bottom:16px;">-</p>
+        <div class="list">
+          <div class="row-box"><span style="color:var(--muted);">Widownia kanału</span><strong class="blue" id="liveChannelViewers">0</strong></div>
+          <div class="row-box"><span style="color:var(--muted);">Przychód reklamowy</span><strong class="green" id="liveChannelIncome">0 PLN</strong></div>
+          <div class="row-box"><span style="color:var(--muted);">Utrzymanie kanału</span><strong class="red">1 000 PLN</strong></div>
         </div>
       </div>
     </div>
-  </div>
+  </section>
 
-  <!-- TAB: MARKET -->
-  <div id="tab-market" class="card hidden">
-    <h2>Rynek Licencji (Filmy, Seriale, Sport)</h2>
-    <div class="item-list" id="marketList"></div>
-  </div>
+  <!-- 2. CHANNELS -->
+  <section id="view-channels" class="hidden">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <h2>Kanały w Holdingu</h2>
+          <span class="badge badge-blue" id="chTotalBadge">1</span>
+        </div>
+        <div class="list" id="channelsList"></div>
+      </div>
 
-  <!-- TAB: STUDIO -->
-  <div id="tab-studio" class="grid hidden">
-    <div class="card">
-      <h2>Wyprodukuj własny format TV</h2>
-      <div style="display:flex; flex-direction:column; gap:12px;">
-        <input type="text" id="prodName" placeholder="Nazwa programu (np. Wiadomości 24, Trudne Sprawy...)">
-        <select id="prodGenre">
-          <option value="Wiadomości">Wiadomości (niski koszt, stabilna widownia)</option>
-          <option value="Rozrywka">Show Rozrywkowe (wysoka oglądalność)</option>
-          <option value="Paradokument">Paradokument (tani hit popołudnia)</option>
-          <option value="Sport">Magazyn Sportowy (duży boost reputacji)</option>
-        </select>
-        <select id="prodBudget">
-          <option value="1">Budżet: Niski (15 000 PLN) — Jakość 45</option>
-          <option value="2">Budżet: Średni (45 000 PLN) — Jakość 70</option>
-          <option value="3">Budżet: Wysoki (120 000 PLN) — Jakość 92</option>
-        </select>
-        <button class="btn" onclick="produceShow()">Rozpocznij produkcję</button>
+      <div class="card">
+        <div class="card-header">
+          <h2>Nowy Kanał Telewizyjny</h2>
+          <span class="badge badge-green">40 000 PLN</span>
+        </div>
+        <div class="form-group">
+          <input type="text" id="newChName" placeholder="Nazwa kanału (np. TVZ Sport, Polonia Max...)">
+          <select id="newChTheme">
+            <option value="Ogólny">Profil Ogólny (+10% do wszystkiego)</option>
+            <option value="Wiadomości">Profil Informacyjny (+28% Wiadomości)</option>
+            <option value="Sport">Profil Sportowy (+28% Sport)</option>
+            <option value="Rozrywka">Profil Rozrywkowy (+25% Rozrywka/Paradokument)</option>
+            <option value="Film">Profil Filmowy (+25% Film/Serial)</option>
+          </select>
+          <label style="font-size:0.8rem; color:var(--muted);">Przypisz do dowolnej spółki w holdingu (również przejętej):</label>
+          <select id="newChSubSelect"></select>
+          <button class="btn" onclick="createChannel()">Uruchom kanał (40 000 PLN)</button>
+        </div>
       </div>
     </div>
-    <div class="card">
-      <h2>Twoja Biblioteka Programów</h2>
-      <div class="item-list" id="ownedList"></div>
-    </div>
-  </div>
+  </section>
 
-  <!-- TAB: ADS & UPGRADES -->
-  <div id="tab-ads" class="grid hidden">
-    <div class="card">
-      <h2>Kontrakty Reklamowe</h2>
-      <div class="item-list" id="adsList"></div>
-    </div>
-    <div class="card">
-      <h2>Rozbudowa Stacji</h2>
-      <div class="item-list" id="upgradesList"></div>
-    </div>
-  </div>
+  <!-- 3. STREAMING PLATFORMS -->
+  <section id="view-streaming" class="hidden">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <h2>Twoje Platformy Streamingowe (VOD)</h2>
+          <span class="badge badge-blue" id="vodCountBadge">0 platform</span>
+        </div>
+        <p style="font-size:0.83rem; color:var(--muted); margin-bottom:14px;">
+          Platformy VOD czerpią z całej biblioteki filmów i seriali Twojego holdingu, generując stały przychód z abonamentów co pasmo!
+        </p>
+        <div class="list" id="vodList"></div>
+      </div>
 
-  <!-- NEWS TICKER -->
+      <div class="card">
+        <div class="card-header">
+          <h2>Uruchom Platformę Streamingową</h2>
+          <span class="badge badge-green">90 000 PLN</span>
+        </div>
+        <div class="form-group">
+          <input type="text" id="newVodName" placeholder="Nazwa platformy (np. TVZ+, StreamBox, KinoVOD...)">
+          <select id="newVodFocus">
+            <option value="Wszystko">Oferta Pełna (wszystkie gatunki)</option>
+            <option value="Film">Kino & Seriale (bonus dla Filmów i Seriali)</option>
+            <option value="Sport">Sport Live Pass (bonus dla Sportu)</option>
+            <option value="Rozrywka">Rozrywka & Reality (bonus dla Rozrywki)</option>
+          </select>
+          <select id="newVodSubSelect"></select>
+          <select id="newVodPrice">
+            <option value="25">Abonament: 25 PLN/mies. (szybki wzrost subskrybentów)</option>
+            <option value="45">Abonament: 45 PLN/mies. (zbalansowany)</option>
+            <option value="70">Abonament: 70 PLN/mies. (segment Premium)</option>
+          </select>
+          <button class="btn" onclick="createVod()">Wystartuj z platformą VOD (90 000 PLN)</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. SUBSIDIARIES (HOLDING) -->
+  <section id="view-subsidiaries" class="hidden">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <h2>Spółki w Twoim Holdingu (Własne + Przejęte)</h2>
+          <span class="badge">Autoprodukcja</span>
+        </div>
+        <p style="font-size:0.83rem; color:var(--muted); margin-bottom:14px;">
+          Zarządzasz tu swoimi spółkami oraz firmami przejętymi na giełdzie. Dla każdej spółki w holdingu możesz utworzyć jej własną spółkę córkę lub przypisać kanały.
+        </p>
+        <div class="list" id="subsidiariesList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Utwórz Nową Spółkę Córkę</h2>
+          <span class="badge badge-green">Od 60 000 PLN</span>
+        </div>
+        <div class="form-group">
+          <input type="text" id="newSubName" placeholder="Nazwa spółki córki...">
+          <label style="font-size:0.8rem; color:var(--muted);">Spółka matka (w ramach Twojego holdingu):</label>
+          <select id="newSubParentSelect"></select>
+          <select id="newSubSpec">
+            <option value="Film">Wytwórnia Filmowa (produkuje Filmy)</option>
+            <option value="Serial">Studio Serialowe (produkuje Seriale)</option>
+            <option value="Wiadomości">Redakcja Newsowa (produkuje Wiadomości)</option>
+            <option value="Rozrywka">Dom Produkcyjny Show (produkuje Rozrywkę)</option>
+            <option value="Sport">Agencja Sportowa (produkuje Sport)</option>
+          </select>
+          <select id="newSubTier">
+            <option value="1">Standard (jakość ~58, koszt 60 000 PLN)</option>
+            <option value="2">Profesjonalna (jakość ~76, koszt 130 000 PLN)</option>
+            <option value="3">Hollywood / 4K (jakość ~92, koszt 260 000 PLN)</option>
+          </select>
+          <button class="btn" onclick="createSubsidiary()">Zarejestruj spółkę córkę</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. STOCK EXCHANGE & TAKEOVERS -->
+  <section id="view-stock" class="hidden">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <h2>Giełda Spółek Medialnych (GPW / MediaIndex)</h2>
+          <span class="badge badge-yellow">Przejęcie przy &gt; 50%</span>
+        </div>
+        <p style="font-size:0.83rem; color:var(--muted); margin-bottom:14px;">
+          Kupuj pakiety akcji konkurencyjnych spółek. Gdy przekroczysz <strong>50% udziałów</strong>, odblokujesz opcję <strong>Przejęcia Firmy</strong> — przeniesie ją ona do Twojego holdingu wraz z jej kanałami i kapitałem!
+        </p>
+        <div class="list" id="stockMarketList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Propozycje Odkupu Udziałów (Inwestorzy)</h2>
+          <span class="badge badge-green">Oferty na żywo</span>
+        </div>
+        <p style="font-size:0.83rem; color:var(--muted); margin-bottom:14px;">
+          Fundusze inwestycyjne i rywale regularnie składają oferty odkupu posiadanych przez Ciebie pakietów akcji z premią lub rabatem.
+        </p>
+        <div class="list" id="buyoutOffersList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. STUDIO & CONTINUOUS MOVIE MARKET -->
+  <section id="view-studio" class="hidden">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <h2>Giełda Licencji Filmowych i TV (Nowe premiery non-stop)</h2>
+          <span class="badge badge-blue">Auto-generowanie</span>
+        </div>
+        <div class="list" id="marketList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Zleć Własny Film / Program</h2>
+          <span class="badge">Produkcja</span>
+        </div>
+        <div class="form-group" style="margin-bottom:16px;">
+          <input type="text" id="prodTitle" placeholder="Tytuł filmu lub programu...">
+          <select id="prodGenre">
+            <option value="Film">Film Fabularny</option>
+            <option value="Serial">Serial</option>
+            <option value="Wiadomości">Wiadomości</option>
+            <option value="Rozrywka">Show Rozrywkowe</option>
+            <option value="Sport">Transmisja Sportowa</option>
+          </select>
+          <select id="prodTier">
+            <option value="1">Niski budżet (15 000 PLN — Jakość 50)</option>
+            <option value="2">Średni budżet (45 000 PLN — Jakość 74)</option>
+            <option value="3">Wysoki budżet (110 000 PLN — Jakość 94)</option>
+          </select>
+          <button class="btn" onclick="manualProduce()">Wyprodukuj do biblioteki</button>
+        </div>
+
+        <div class="card-header">
+          <h2>Biblioteka Filmów i Programów Holdingu</h2>
+          <span class="badge" id="libCount">0</span>
+        </div>
+        <div class="list" id="libraryList" style="max-height:310px; overflow-y:auto;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. FINANCE & UPGRADES -->
+  <section id="view-finance" class="hidden">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><h2>Kontrakty Reklamowe</h2></div>
+        <div class="list" id="adsList"></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h2>Technologia i Zasięg</h2></div>
+        <div class="list" id="upgradesList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TICKER -->
   <div class="ticker">
-    <div class="ticker-badge">BREAKING NEWS</div>
-    <div class="ticker-text" id="tickerText">Witaj w nowej stacji telewizyjnej! Ustaw ramówkę, aby zdobyć pierwszych widzów.</div>
+    <div class="ticker-tag">GIEŁDA & MEDIA</div>
+    <div class="ticker-msg" id="tickerMsg">Witaj w Media Holding! Kupuj akcje na giełdzie, przejmuj spółki i rozwijaj kanały TV oraz VOD.</div>
   </div>
-</div>
+</main>
 
 <script>
   const SLOTS = [
-    { hour: "08:00", label: "Poranek", mult: 0.8 },
-    { hour: "12:00", label: "Południe", mult: 0.9 },
-    { hour: "16:00", label: "Popołudnie", mult: 1.1 },
-    { hour: "19:00", label: "Wiadomości / Wieczór", mult: 1.5 },
-    { hour: "21:00", label: "Prime Time", mult: 2.0 },
-    { hour: "23:00", label: "Nocne Pasmo", mult: 0.7 }
+    { hour: "08:00", name: "Poranek", mult: 0.85 },
+    { hour: "12:00", name: "Południe", mult: 0.95 },
+    { hour: "16:00", name: "Popołudnie", mult: 1.15 },
+    { hour: "19:00", name: "Wieczór", mult: 1.5 },
+    { hour: "21:00", name: "Prime Time", mult: 2.05 },
+    { hour: "23:00", name: "Noc", mult: 0.75 }
   ];
 
-  const MARKET_CATALOG = [
-    { id: "m1", title: "Powtórki Klasycznego Sitcomu", genre: "Komedia", quality: 42, cost: 8000, runs: 10 },
-    { id: "m2", title: "Liga Regionalna na Żywo", genre: "Sport", quality: 58, cost: 22000, runs: 8 },
-    { id: "m3", title: "Kryminalne Zagadki Miasta", genre: "Serial", quality: 68, cost: 35000, runs: 10 },
-    { id: "m4", title: "Hit Kinowy: Szybcy i Wściekli IX", genre: "Film", quality: 84, cost: 75000, runs: 5 },
-    { id: "m5", title: "Finał Pucharu Europy", genre: "Sport", quality: 95, cost: 160000, runs: 3 }
-  ];
+  const MOVIE_ADJ = ["Ostatni", "Mroczny", "Złoty", "Nocny", "Tajny", "Szybki", "Zaginiony", "Czerwony", "Wielki", "Bezlitosny", "Kosmiczny", "Królewski"];
+  const MOVIE_NOUN = ["Pościg", "Kod", "Syndykat", "Wyrok", "Horyzont", "Agent", "Kontrakt", "Rejs", "Impuls", "Świt", "Labirynt", "Gracz"];
+  const MOVIE_GENRES = ["Film", "Serial", "Rozrywka", "Sport", "Wiadomości"];
 
-  const AD_DEALS = [
-    { id: "ad1", name: "Lokalny Sklep Spożywczy", minRep: 0, payPer1k: 180 },
-    { id: "ad2", name: "Sieć Elektromarketów", minRep: 25, payPer1k: 340 },
-    { id: "ad3", name: "Operator Komórkowy 5G", minRep: 50, payPer1k: 550 },
-    { id: "ad4", name: "Globalny Koncern Motoryzacyjny", minRep: 80, payPer1k: 900 }
-  ];
+  const AUTO_TITLES = {
+    "Film": ["Operacja Cień", "Droga bez Powrotu", "Miasto Grzechu", "Punkt Zero", "Władcy Nocy"],
+    "Serial": ["Dzielnica 9", "Klinika Serc", "Układ Zamknięty", "Prawo Krwi", "Na Krawędzi"],
+    "Wiadomości": ["Fakty 24", "Puls Kraju", "Raport Dnia", "Wydarzenia", "Info Flash"],
+    "Rozrywka": ["Wielkie Show", "Gwiazdy na Scenie", "Bitwa Talentów", "Złoty Mikrofon", "Wieczór Komedii"],
+    "Sport": ["Studio Meczowe", "Arena Walk", "Liga na Żywo", "Magazyn Piłkarski", "Sprint TV"]
+  };
 
-  const UPGRADES = [
-    { id: "u1", name: "Nadajnik HD (zasięg +30% widzów)", cost: 30000, bought: false, bonus: 1.3 },
-    { id: "u2", name: "Własny Wóz Transmisyjny", cost: 65000, bought: false, bonus: 1.4 },
-    { id: "u3", name: "Satelita Krajowy 4K", cost: 150000, bought: false, bonus: 1.8 }
+  const ADS = [
+    { id: "a1", name: "Lokalna Sieć Reklamowa", minRep: 0, rate: 210 },
+    { id: "a2", name: "Krajowy Dom Mediowy", minRep: 25, rate: 370 },
+    { id: "a3", name: "Korporacja Telekomunikacyjna 5G", minRep: 50, rate: 600 },
+    { id: "a4", name: "Globalny Fundusz Reklamowy", minRep: 75, rate: 980 }
   ];
 
   let state = {
-    name: "TVZ ONE",
+    holdingName: "TVZ MEDIA GROUP",
     day: 1,
     slotIndex: 0,
-    money: 50000,
-    viewers: 0,
-    rep: 10,
+    money: 180000,
+    rep: 18,
     speed: 1,
-    activeAd: "ad1",
-    owned: [
-      { id: "init1", title: "Poranny Przegląd Prasy", genre: "Wiadomości", quality: 35, runs: 999 }
+    activeAd: "a1",
+    selectedChannelId: "ch_1",
+    subsidiaries: [
+      { id: "sub_1", name: "TVZ Core Media Sp. z o.o.", parentId: null, spec: "Film", quality: 58, progress: 0, acquired: false }
     ],
-    schedule: ["init1", "", "init1", "", "", ""],
-    upgrades: JSON.parse(JSON.stringify(UPGRADES))
+    channels: [
+      { id: "ch_1", name: "TVZ 1", theme: "Ogólny", subId: "sub_1", schedule: ["prog_init", "", "prog_init", "", "", ""], lastViewers: 0, lastIncome: 0 }
+    ],
+    vodPlatforms: [],
+    library: [
+      { id: "prog_init", title: "Kronika Dnia", genre: "Wiadomości", quality: 45, runs: 999, creator: "TVZ Core Media" }
+    ],
+    marketMovies: [],
+    stockCompanies: [
+      { id: "st_1", name: "PolSatelita Media S.A.", spec: "Rozrywka", pricePer10: 28000, ownedPct: 0, quality: 68, channelName: "Satelita TV", channelTheme: "Rozrywka", takenOver: false },
+      { id: "st_2", name: "KinoPolska Studio S.A.", spec: "Film", pricePer10: 42000, ownedPct: 0, quality: 78, channelName: "KinoMax HD", channelTheme: "Film", takenOver: false },
+      { id: "st_3", name: "SportArena Network S.A.", spec: "Sport", pricePer10: 55000, ownedPct: 0, quality: 82, channelName: "Arena Sport 1", channelTheme: "Sport", takenOver: false },
+      { id: "st_4", name: "News24 Holding S.A.", spec: "Wiadomości", pricePer10: 36000, ownedPct: 0, quality: 72, channelName: "Fakty24 TV", channelTheme: "Wiadomości", takenOver: false },
+      { id: "st_5", name: "Białystok Film & TV S.A.", spec: "Serial", pricePer10: 24000, ownedPct: 0, quality: 64, channelName: "Podlasie TV", channelTheme: "Ogólny", takenOver: false }
+    ],
+    buyoutOffers: [],
+    upgrades: [
+      { id: "u1", name: "Multipleks Ogólnopolski (+30% widzów TV)", cost: 50000, bought: false, mult: 1.3 },
+      { id: "u2", name: "Chmura CDN Ultra-4K (+35% subskrybentów VOD)", cost: 85000, bought: false, mult: 1.2 },
+      { id: "u3", name: "Satelita Europejski (+50% widzów TV)", cost: 170000, bought: false, mult: 1.5 }
+    ]
   };
 
-  function saveGame() {
-    localStorage.setItem("tv_tycoon_save", JSON.stringify(state));
+  function generateRandomMarketMovie() {
+    const adj = MOVIE_ADJ[Math.floor(Math.random() * MOVIE_ADJ.length)];
+    const noun = MOVIE_NOUN[Math.floor(Math.random() * MOVIE_NOUN.length)];
+    const genre = MOVIE_GENRES[Math.floor(Math.random() * MOVIE_GENRES.length)];
+    const part = Math.random() > 0.65 ? ` ${Math.floor(Math.random() * 4) + 2}` : "";
+    const quality = Math.floor(45 + Math.random() * 52);
+    const cost = Math.round((quality * 950 + Math.random() * 12000) / 500) * 500;
+    const runs = Math.floor(5 + Math.random() * 10);
+    return {
+      id: "mkt_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+      title: `${adj} ${noun}${part}`,
+      genre,
+      quality,
+      cost,
+      runs
+    };
   }
 
-  function loadGame() {
-    const saved = localStorage.getItem("tv_tycoon_save");
-    if (saved) state = { ...state, ...JSON.parse(saved) };
+  function ensureMarketMovies() {
+    while (state.marketMovies.length < 6) {
+      state.marketMovies.push(generateRandomMarketMovie());
+    }
   }
 
+  function save() { localStorage.setItem("media_holding_stock_v3", JSON.stringify(state)); }
+  function load() {
+    const raw = localStorage.getItem("media_holding_stock_v3");
+    if (raw) state = { ...state, ...JSON.parse(raw) };
+    ensureMarketMovies();
+  }
   function resetGame() {
-    if (confirm("Na pewno zresetować stację?")) {
-      localStorage.removeItem("tv_tycoon_save");
+    if (confirm("Zresetować cały zapis gry?")) {
+      localStorage.removeItem("media_holding_stock_v3");
       location.reload();
     }
   }
 
-  function renameStation() {
-    const n = prompt("Podaj nową nazwę stacji TV:", state.name);
-    if (n && n.trim()) {
-      state.name = n.trim().toUpperCase();
-      render();
-      saveGame();
-    }
+  function renameHolding() {
+    const n = prompt("Nowa nazwa holdingu:", state.holdingName);
+    if (n && n.trim()) { state.holdingName = n.trim().toUpperCase(); render(); save(); }
   }
 
-  function switchTab(tab, btn) {
-    document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+  function nav(view, btn) {
+    document.querySelectorAll(".menu button").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
-    ["schedule", "market", "studio", "ads"].forEach(t => {
-      document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+    ["schedule", "channels", "streaming", "subsidiaries", "stock", "studio", "finance"].forEach(v => {
+      document.getElementById("view-" + v).classList.toggle("hidden", v !== view);
     });
     render();
   }
 
+  let loopTimer;
   function toggleSpeed() {
     state.speed = state.speed === 1 ? 2 : state.speed === 2 ? 4 : 1;
-    document.getElementById("speedBtn").textContent = `Prędkość: ${state.speed}x`;
+    document.getElementById("speedBtn").textContent = `⏩ Prędkość: ${state.speed}x`;
+    startLoop();
+  }
+  function startLoop() {
+    clearInterval(loopTimer);
+    loopTimer = setInterval(tick, 4000 / state.speed);
+  }
+  function setTicker(txt) { document.getElementById("tickerMsg").textContent = txt; }
+
+  // CHANNELS
+  function createChannel() {
+    const name = document.getElementById("newChName").value.trim();
+    const theme = document.getElementById("newChTheme").value;
+    const subId = document.getElementById("newChSubSelect").value;
+    if (!name) return alert("Wpisz nazwę kanału!");
+    if (state.money < 40000) return alert("Brak środków (40 000 PLN)!");
+    state.money -= 40000;
+    const ch = { id: "ch_" + Date.now(), name, theme, subId, schedule: ["", "", "", "", "", ""], lastViewers: 0, lastIncome: 0 };
+    state.channels.push(ch);
+    state.selectedChannelId = ch.id;
+    document.getElementById("newChName").value = "";
+    setTicker(`Uruchomiono nowy kanał "${name}"!`);
+    render(); save();
   }
 
-  function buyLicense(id) {
-    const item = MARKET_CATALOG.find(m => m.id === id);
-    if (!item || state.money < item.cost) return;
-    state.money -= item.cost;
-    state.owned.push({
-      id: "own_" + Date.now(),
-      title: item.title,
-      genre: item.genre,
-      quality: item.quality,
-      runs: item.runs
+  function reassignChannel(chId, subId) {
+    const ch = state.channels.find(c => c.id === chId);
+    if (ch) { ch.subId = subId; render(); save(); }
+  }
+
+  function selectChannelTab(chId) { state.selectedChannelId = chId; render(); }
+
+  function assignProgram(slotIdx, progId) {
+    const ch = state.channels.find(c => c.id === state.selectedChannelId);
+    if (ch) { ch.schedule[slotIdx] = progId; render(); save(); }
+  }
+
+  // STREAMING PLATFORMS
+  function createVod() {
+    const name = document.getElementById("newVodName").value.trim();
+    const focus = document.getElementById("newVodFocus").value;
+    const subId = document.getElementById("newVodSubSelect").value;
+    const price = parseInt(document.getElementById("newVodPrice").value);
+    if (!name) return alert("Podaj nazwę platformy VOD!");
+    if (state.money < 90000) return alert("Za mało środków (90 000 PLN)!");
+    state.money -= 90000;
+    state.vodPlatforms.push({
+      id: "vod_" + Date.now(),
+      name,
+      focus,
+      subId,
+      price,
+      subscribers: 1200,
+      lastRevenue: 0
     });
-    setTicker(`Zakupiono licencję na "${item.title}"!`);
-    render();
-    saveGame();
+    document.getElementById("newVodName").value = "";
+    setTicker(`📱 Platforma streamingowa "${name}" wystartowała!`);
+    render(); save();
   }
 
-  function produceShow() {
-    const title = document.getElementById("prodName").value.trim();
-    const genre = document.getElementById("prodGenre").value;
-    const tier = parseInt(document.getElementById("prodBudget").value);
-    const costs = { 1: 15000, 2: 45000, 3: 120000 };
-    const quals = { 1: 45, 2: 70, 3: 92 };
-
-    if (!title) return alert("Wpisz nazwę programu!");
-    if (state.money < costs[tier]) return alert("Za mało środków w budżecie!");
-
+  // SUBSIDIARIES (INCLUDING SUBSIDIARIES OF ACQUIRED FIRMS)
+  function createSubsidiary() {
+    const name = document.getElementById("newSubName").value.trim();
+    const parentId = document.getElementById("newSubParentSelect").value || null;
+    const spec = document.getElementById("newSubSpec").value;
+    const tier = parseInt(document.getElementById("newSubTier").value);
+    const costs = { 1: 60000, 2: 130000, 3: 260000 };
+    const quals = { 1: 58, 2: 76, 3: 92 };
+    if (!name) return alert("Wpisz nazwę spółki!");
+    if (state.money < costs[tier]) return alert("Za niski budżet!");
     state.money -= costs[tier];
-    state.owned.push({
-      id: "prod_" + Date.now(),
-      title,
-      genre,
+    state.subsidiaries.push({
+      id: "sub_" + Date.now(),
+      name,
+      parentId,
+      spec,
       quality: quals[tier],
-      runs: 25
+      progress: 0,
+      acquired: false
     });
-    document.getElementById("prodName").value = "";
-    setTicker(`Premiera własnej produkcji "${title}" gotowa do emisji!`);
-    render();
-    saveGame();
+    document.getElementById("newSubName").value = "";
+    const parent = state.subsidiaries.find(s => s.id === parentId);
+    setTicker(`🏢 Utworzono spółkę córkę "${name}"${parent ? ` pod spółką ${parent.name}` : ""}!`);
+    render(); save();
   }
 
-  function assignSlot(idx, showId) {
-    state.schedule[idx] = showId;
-    render();
-    saveGame();
+  // STOCK EXCHANGE & TAKEOVERS
+  function buyShares(stId) {
+    const st = state.stockCompanies.find(s => s.id === stId);
+    if (!st || st.takenOver || st.ownedPct >= 100) return;
+    if (state.money < st.pricePer10) return alert("Za mało środków na zakup pakietu 10% akcji!");
+    state.money -= st.pricePer10;
+    st.ownedPct = Math.min(100, st.ownedPct + 10);
+    setTicker(`📈 Kupiono 10% akcji spółki ${st.name} (posiadasz teraz ${st.ownedPct}%).`);
+    render(); save();
   }
 
-  function selectAd(id) {
-    state.activeAd = id;
-    render();
-    saveGame();
+  function takeoverCompany(stId) {
+    const st = state.stockCompanies.find(s => s.id === stId);
+    if (!st || st.takenOver || st.ownedPct <= 50) return;
+    const remainingPct = 100 - st.ownedPct;
+    const buyoutCost = Math.round((remainingPct / 10) * st.pricePer10 * 1.1);
+    if (state.money < buyoutCost) return alert(`Potrzebujesz ${buyoutCost.toLocaleString("pl-PL")} PLN na wykup pozostałych ${remainingPct}% akcji!`);
+
+    state.money -= buyoutCost;
+    st.ownedPct = 100;
+    st.takenOver = true;
+
+    // Usuń aktywne oferty odkupu dla tej spółki
+    state.buyoutOffers = state.buyoutOffers.filter(o => o.stId !== st.id);
+
+    // Przenieś spółkę do holdingu!
+    const newSubId = "sub_acq_" + Date.now();
+    state.subsidiaries.push({
+      id: newSubId,
+      name: st.name,
+      parentId: null,
+      spec: st.spec,
+      quality: st.quality,
+      progress: 20,
+      acquired: true
+    });
+
+    // Dodaj jej flagowy kanał do Twoich kanałów przypisany do tej spółki
+    state.channels.push({
+      id: "ch_acq_" + Date.now(),
+      name: st.channelName,
+      theme: st.channelTheme,
+      subId: newSubId,
+      schedule: ["prog_init", "", "", "", "", ""],
+      lastViewers: 0,
+      lastIncome: 0
+    });
+
+    setTicker(`🏆 PRZEJĘCIE ZAKOŃCZONE! ${st.name} wraz z kanałem ${st.channelName} dołącza do Twojego holdingu!`);
+    render(); save();
   }
 
-  function buyUpgrade(id) {
-    const up = state.upgrades.find(u => u.id === id);
-    if (!up || up.bought || state.money < up.cost) return;
-    state.money -= up.cost;
-    up.bought = true;
-    setTicker(`Zainstalowano: ${up.name}!`);
-    render();
-    saveGame();
-  }
-
-  function setTicker(msg) {
-    document.getElementById("tickerText").textContent = msg;
-  }
-
-  function tick() {
-    const currentSlot = SLOTS[state.slotIndex];
-    const showId = state.schedule[state.slotIndex];
-    const show = state.owned.find(s => s.id === showId);
-
-    let techMult = 1;
-    state.upgrades.forEach(u => { if (u.bought) techMult *= u.bonus; });
-
-    const upkeep = 800 + state.upgrades.filter(u => u.bought).length * 600;
-    state.money -= upkeep;
-
-    if (show && show.runs > 0) {
-      const baseViewers = (show.quality * 320 + state.rep * 450) * currentSlot.mult * techMult;
-      const randomFactor = 0.85 + Math.random() * 0.3;
-      state.viewers = Math.round(baseViewers * randomFactor);
-
-      const ad = AD_DEALS.find(a => a.id === state.activeAd) || AD_DEALS[0];
-      const adRevenue = Math.round((state.viewers / 1000) * ad.payPer1k);
-      state.money += adRevenue;
-
-      if (show.quality >= 65) state.rep = Math.min(100, +(state.rep + 0.6).toFixed(1));
-      else if (show.quality < 40) state.rep = Math.max(0, +(state.rep - 0.3).toFixed(1));
-
-      if (show.runs < 900) show.runs--;
-      if (show.runs <= 0) {
-        setTicker(`Licencja na "${show.title}" wygasła!`);
-        state.schedule = state.schedule.map(s => s === show.id ? "" : s);
-        state.owned = state.owned.filter(o => o.id !== show.id);
-      }
-    } else {
-      state.viewers = Math.round(500 * currentSlot.mult);
-      state.rep = Math.max(0, +(state.rep - 0.8).toFixed(1));
-      setTicker(`UWAGA: Pasmo ${currentSlot.hour} leci bez programu (pasy łowickie)! Tracisz reputację.`);
+  function acceptBuyoutOffer(offerId) {
+    const idx = state.buyoutOffers.findIndex(o => o.id === offerId);
+    if (idx === -1) return;
+    const offer = state.buyoutOffers[idx];
+    const st = state.stockCompanies.find(s => s.id === offer.stId);
+    if (!st || st.takenOver || st.ownedPct < offer.pct) {
+      state.buyoutOffers.splice(idx, 1);
+      render(); return;
     }
+    st.ownedPct -= offer.pct;
+    state.money += offer.offerPrice;
+    state.buyoutOffers.splice(idx, 1);
+    setTicker(`🤝 Sprzedano ${offer.pct}% udziałów w ${st.name} inwestorowi "${offer.buyer}" za ${offer.offerPrice.toLocaleString("pl-PL")} PLN!`);
+    render(); save();
+  }
+
+  function rejectBuyoutOffer(offerId) {
+    state.buyoutOffers = state.buyoutOffers.filter(o => o.id !== offerId);
+    render(); save();
+  }
+
+  // STUDIO & MARKET
+  function buyMarketMovie(id) {
+    const idx = state.marketMovies.findIndex(m => m.id === id);
+    if (idx === -1) return;
+    const m = state.marketMovies[idx];
+    if (state.money < m.cost) return;
+    state.money -= m.cost;
+    state.library.push({
+      id: "lib_" + Date.now(),
+      title: m.title,
+      genre: m.genre,
+      quality: m.quality,
+      runs: m.runs,
+      creator: "Licencja Kinowa/TV"
+    });
+    state.marketMovies.splice(idx, 1);
+    state.marketMovies.push(generateRandomMarketMovie());
+    setTicker(`🎬 Zakupiono prawa do "${m.title}" (${m.genre})!`);
+    render(); save();
+  }
+
+  function manualProduce() {
+    const title = document.getElementById("prodTitle").value.trim();
+    const genre = document.getElementById("prodGenre").value;
+    const tier = parseInt(document.getElementById("prodTier").value);
+    const costs = { 1: 15000, 2: 45000, 3: 110000 };
+    const quals = { 1: 50, 2: 74, 3: 94 };
+    if (!title) return alert("Wpisz tytuł!");
+    if (state.money < costs[tier]) return alert("Za mało środków!");
+    state.money -= costs[tier];
+    state.library.push({
+      id: "lib_" + Date.now(),
+      title, genre, quality: quals[tier], runs: 22, creator: state.holdingName
+    });
+    document.getElementById("prodTitle").value = "";
+    setTicker(`🎥 Wyprodukowano "${title}"!`);
+    render(); save();
+  }
+
+  function selectAd(id) { state.activeAd = id; render(); save(); }
+  function buyUpgrade(id) {
+    const u = state.upgrades.find(x => x.id === id);
+    if (!u || u.bought || state.money < u.cost) return;
+    state.money -= u.cost; u.bought = true;
+    render(); save();
+  }
+
+  // MAIN SIMULATION TICK
+  function tick() {
+    const slot = SLOTS[state.slotIndex];
+    const ad = ADS.find(a => a.id === state.activeAd) || ADS[0];
+    let techMult = 1;
+    state.upgrades.forEach(u => { if (u.bought) techMult *= u.mult; });
+
+    let totalIncome = 0;
+    let totalUpkeep = 0;
+
+    // 1. TV Channels
+    state.channels.forEach(ch => {
+      totalUpkeep += 1000;
+      const prog = state.library.find(p => p.id === ch.schedule[state.slotIndex]);
+      if (prog && prog.runs > 0) {
+        let themeBonus = ch.theme === "Ogólny" ? 1.1 : (ch.theme === prog.genre ? 1.28 : 1.0);
+        if (ch.theme === "Film" && (prog.genre === "Film" || prog.genre === "Serial")) themeBonus = 1.26;
+        if (ch.theme === "Rozrywka" && (prog.genre === "Rozrywka" || prog.genre === "Paradokument")) themeBonus = 1.25;
+
+        const subChannels = state.channels.filter(c => c.subId === ch.subId).length;
+        const synergy = 1 + Math.min(0.32, (subChannels - 1) * 0.08);
+
+        const viewers = Math.round((prog.quality * 310 + state.rep * 420) * slot.mult * techMult * themeBonus * synergy * (0.88 + Math.random() * 0.24));
+        const income = Math.round((viewers / 1000) * ad.rate);
+        ch.lastViewers = viewers;
+        ch.lastIncome = income;
+        totalIncome += income;
+
+        if (prog.quality >= 65) state.rep = Math.min(100, +(state.rep + 0.3).toFixed(1));
+        if (prog.runs < 900) prog.runs--;
+      } else {
+        ch.lastViewers = Math.round(350 * slot.mult);
+        ch.lastIncome = 0;
+        state.rep = Math.max(0, +(state.rep - 0.35).toFixed(1));
+      }
+    });
+
+    // Clean expired
+    state.library.forEach(p => {
+      if (p.runs <= 0) state.channels.forEach(ch => ch.schedule = ch.schedule.map(id => id === p.id ? "" : id));
+    });
+    state.library = state.library.filter(p => p.runs > 0);
+
+    // 2. Streaming Platforms (VOD)
+    const vodUpgradeBonus = state.upgrades.find(u => u.id === "u2")?.bought ? 1.35 : 1.0;
+    state.vodPlatforms.forEach(vod => {
+      totalUpkeep += 1800;
+      const matchingProgs = state.library.filter(p => vod.focus === "Wszystko" || p.genre === vod.focus || (vod.focus === "Film" && (p.genre === "Film" || p.genre === "Serial")));
+      const avgQ = matchingProgs.length ? matchingProgs.reduce((a, b) => a + b.quality, 0) / matchingProgs.length : 30;
+      const catalogSizeBonus = Math.min(2.5, 0.6 + matchingProgs.length * 0.15);
+      const priceFactor = vod.price === 25 ? 1.35 : vod.price === 45 ? 1.0 : 0.72;
+
+      const deltaSubs = Math.round(((avgQ - 42) * 18 + state.rep * 12) * catalogSizeBonus * priceFactor * vodUpgradeBonus);
+      vod.subscribers = Math.max(500, vod.subscribers + deltaSubs);
+      // Przychód co pasmo (1/6 dziennego rozliczenia abonamentowego)
+      const rev = Math.round((vod.subscribers * vod.price) / 30);
+      vod.lastRevenue = rev;
+      totalIncome += rev;
+    });
+
+    // 3. Subsidiaries auto-production
+    state.subsidiaries.forEach(sub => {
+      totalUpkeep += 1100;
+      sub.progress += 25;
+      if (sub.progress >= 100) {
+        sub.progress = 0;
+        const pool = AUTO_TITLES[sub.spec] || ["Nowy Format"];
+        const title = `${pool[Math.floor(Math.random() * pool.length)]} #${Math.floor(Math.random() * 99) + 1}`;
+        const q = Math.min(98, Math.max(42, sub.quality + Math.floor(Math.random() * 11) - 5));
+        state.library.push({
+          id: "auto_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          title, genre: sub.spec, quality: q, runs: 16, creator: sub.name
+        });
+        setTicker(`🏢 Spółka ${sub.name} wypuściła produkcję: "${title}" [Jakość ${q}]!`);
+      }
+    });
+
+    // 4. Continuous Market Movie Rotation
+    if (Math.random() < 0.65) {
+      if (state.marketMovies.length >= 6) state.marketMovies.shift();
+      const fresh = generateRandomMarketMovie();
+      state.marketMovies.push(fresh);
+    }
+
+    // 5. Stock Price Fluctuations & Buyout Offers
+    state.stockCompanies.forEach(st => {
+      if (!st.takenOver) {
+        const change = 0.94 + Math.random() * 0.13;
+        st.pricePer10 = Math.max(12000, Math.round((st.pricePer10 * change) / 500) * 500);
+      }
+    });
+
+    const ownedStocks = state.stockCompanies.filter(s => !s.takenOver && s.ownedPct >= 10);
+    if (ownedStocks.length > 0 && state.buyoutOffers.length < 3 && Math.random() < 0.35) {
+      const target = ownedStocks[Math.floor(Math.random() * ownedStocks.length)];
+      const pctToBuy = target.ownedPct >= 20 && Math.random() > 0.5 ? 20 : 10;
+      const premium = +(1.15 + Math.random() * 0.35).toFixed(2);
+      const offerPrice = Math.round(((pctToBuy / 10) * target.pricePer10 * premium) / 500) * 500;
+      const buyers = ["Nordic Capital Group", "Vanguard Media Fund", "EuroVision Partners", "Apex Investment", "Baltic Equity"];
+      const buyer = buyers[Math.floor(Math.random() * buyers.length)];
+
+      state.buyoutOffers.push({
+        id: "off_" + Date.now(),
+        stId: target.id,
+        companyName: target.name,
+        buyer,
+        pct: pctToBuy,
+        offerPrice,
+        premiumPct: Math.round((premium - 1) * 100)
+      });
+      setTicker(`💼 Nowa propozycja odkupu ${pctToBuy}% udziałów w ${target.name} (+${Math.round((premium - 1) * 100)}% premii)!`);
+    }
+
+    const net = totalIncome - totalUpkeep;
+    state.money += net;
 
     state.slotIndex++;
     if (state.slotIndex >= SLOTS.length) {
@@ -449,114 +929,221 @@
       state.day++;
     }
 
-    render();
-    saveGame();
+    render(net);
+    save();
   }
 
-  function render() {
-    document.getElementById("stationName").textContent = state.name;
-    document.getElementById("clockDisplay").textContent = `Dzień ${state.day} | ${SLOTS[state.slotIndex].hour}`;
-    document.getElementById("moneyDisplay").textContent = `${state.money.toLocaleString("pl-PL")} PLN`;
-    document.getElementById("viewersDisplay").textContent = state.viewers.toLocaleString("pl-PL");
-    document.getElementById("repDisplay").textContent = `${state.rep}%`;
+  function render(lastNet = 0) {
+    document.getElementById("holdingTitle").textContent = state.holdingName;
+    document.getElementById("clockText").textContent = `Dzień ${state.day} • ${SLOTS[state.slotIndex].hour}`;
 
-    // Schedule
-    const schedEl = document.getElementById("scheduleList");
-    schedEl.innerHTML = SLOTS.map((slot, i) => {
-      const isLive = i === state.slotIndex;
-      const options = `<option value="">-- Brak emisji (Pasy) --</option>` +
-        state.owned.map(o => `<option value="${o.id}" ${state.schedule[i] === o.id ? "selected" : ""}>${o.title} [Jak: ${o.quality} | Emisje: ${o.runs > 500 ? "∞" : o.runs}]</option>`).join("");
+    const totalViewers = state.channels.reduce((s, c) => s + c.lastViewers, 0);
+    const totalSubs = state.vodPlatforms.reduce((s, v) => s + v.subscribers, 0);
+    document.getElementById("hudMoney").textContent = `${state.money.toLocaleString("pl-PL")} PLN`;
+    document.getElementById("hudViewers").textContent = totalViewers.toLocaleString("pl-PL");
+    document.getElementById("hudSubs").textContent = totalSubs.toLocaleString("pl-PL");
+    document.getElementById("hudRep").textContent = `${state.rep}%`;
+    document.getElementById("hudCounts").textContent = `${state.subsidiaries.length} / ${state.channels.length}`;
+
+    const netEl = document.getElementById("hudNet");
+    netEl.textContent = `${lastNet >= 0 ? "+" : ""}${lastNet.toLocaleString("pl-PL")} PLN`;
+    netEl.className = lastNet >= 0 ? "green" : "red";
+
+    // Offer badge
+    const ob = document.getElementById("offerBadge");
+    if (state.buyoutOffers.length > 0) {
+      ob.textContent = state.buyoutOffers.length;
+      ob.classList.remove("hidden");
+    } else {
+      ob.classList.add("hidden");
+    }
+
+    // 1. Schedule
+    if (!state.channels.some(c => c.id === state.selectedChannelId)) state.selectedChannelId = state.channels[0].id;
+    document.getElementById("scheduleChannelTabs").innerHTML = state.channels.map(ch => `
+      <div class="ch-pill ${ch.id === state.selectedChannelId ? "active" : ""}" onclick="selectChannelTab('${ch.id}')">📡 ${ch.name}</div>
+    `).join("");
+
+    const activeCh = state.channels.find(c => c.id === state.selectedChannelId);
+    const ownerSub = state.subsidiaries.find(s => s.id === activeCh.subId);
+    document.getElementById("activeChannelHeader").textContent = `Ramówka: ${activeCh.name} (${activeCh.theme})`;
+    document.getElementById("activeChannelOwnerBadge").textContent = `Spółka: ${ownerSub ? ownerSub.name : "Holding"}`;
+
+    document.getElementById("scheduleSlots").innerHTML = SLOTS.map((s, idx) => {
+      const isLive = idx === state.slotIndex;
+      const opts = `<option value="">-- Brak emisji --</option>` +
+        state.library.map(p => `<option value="${p.id}" ${activeCh.schedule[idx] === p.id ? "selected" : ""}>${p.title} [${p.genre} | Jak:${p.quality}]</option>`).join("");
       return `
-        <div class="slot ${isLive ? "on-air" : ""}">
-          <div class="slot-time">${slot.hour}</div>
-          <div class="slot-info">
-            <div class="slot-title">${slot.label} ${isLive ? "🔴 NA ŻYWO" : ""}</div>
-            <div class="slot-meta">Mnożnik widowni: x${slot.mult}</div>
+        <div class="row-box ${isLive ? "on-air" : ""}">
+          <div>
+            <strong>${s.hour} • ${s.name}</strong> ${isLive ? '<span class="badge">LIVE</span>' : ""}
+            <div style="font-size:0.76rem; color:var(--muted);">Mnożnik widowni: x${s.mult}</div>
           </div>
-          <select onchange="assignSlot(${i}, this.value)">${options}</select>
+          <select style="max-width:265px;" onchange="assignProgram(${idx}, this.value)">${opts}</select>
         </div>
       `;
     }).join("");
 
-    // Live info
-    const curShow = state.owned.find(s => s.id === state.schedule[state.slotIndex]);
-    document.getElementById("currentShowTitle").textContent = curShow ? curShow.title : "Brak programu (Pasy testowe)";
-    document.getElementById("currentShowStats").textContent = curShow ? `Gatunek: ${curShow.genre} | Jakość: ${curShow.quality}/100` : "Ustaw program w ramówce!";
-    const ad = AD_DEALS.find(a => a.id === state.activeAd) || AD_DEALS[0];
-    document.getElementById("adIncomePreview").textContent = `${Math.round((state.viewers / 1000) * ad.payPer1k).toLocaleString("pl-PL")} PLN`;
-    const upkeep = 800 + state.upgrades.filter(u => u.bought).length * 600;
-    document.getElementById("upkeepPreview").textContent = `${upkeep.toLocaleString("pl-PL")} PLN`;
+    const liveProg = state.library.find(p => p.id === activeCh.schedule[state.slotIndex]);
+    document.getElementById("liveShowName").textContent = liveProg ? liveProg.title : "Pasy łowickie (Brak emisji)";
+    document.getElementById("liveShowMeta").textContent = liveProg ? `${liveProg.genre} • Jakość ${liveProg.quality}/100 • ${liveProg.creator}` : "Przypisz film lub program do pasma";
+    document.getElementById("liveChannelViewers").textContent = activeCh.lastViewers.toLocaleString("pl-PL");
+    document.getElementById("liveChannelIncome").textContent = `${activeCh.lastIncome.toLocaleString("pl-PL")} PLN`;
 
-    // Market
-    document.getElementById("marketList").innerHTML = MARKET_CATALOG.map(m => `
-      <div class="item">
-        <div>
-          <strong>${m.title}</strong> <span class="tag">${m.genre}</span>
-          <div style="font-size:0.82rem; color:var(--muted); margin-top:4px;">Jakość: ${m.quality}/100 • Liczba emisji: ${m.runs}</div>
-        </div>
-        <button class="btn btn-sm" ${state.money < m.cost ? "disabled" : ""} onclick="buyLicense('${m.id}')">Kup (${m.cost.toLocaleString("pl-PL")} PLN)</button>
-      </div>
-    `).join("");
+    // 2. Channels
+    document.getElementById("chTotalBadge").textContent = `${state.channels.length} kanałów`;
+    const subOptionsHtml = state.subsidiaries.map(s => `<option value="${s.id}">${s.name} (${s.spec})</option>`).join("");
+    document.getElementById("newChSubSelect").innerHTML = subOptionsHtml;
+    document.getElementById("newVodSubSelect").innerHTML = subOptionsHtml;
+    document.getElementById("newSubParentSelect").innerHTML = `<option value="">-- Bezpośrednio pod Holdingiem --</option>` + subOptionsHtml;
 
-    // Owned
-    document.getElementById("ownedList").innerHTML = state.owned.map(o => `
-      <div class="item">
-        <div>
-          <strong>${o.title}</strong> <span class="tag">${o.genre}</span>
-          <div style="font-size:0.82rem; color:var(--muted); margin-top:4px;">Jakość: ${o.quality}/100 • Pozostało emisji: ${o.runs > 500 ? "Bez limitu" : o.runs}</div>
-        </div>
-      </div>
-    `).join("");
-
-    // Ads
-    document.getElementById("adsList").innerHTML = AD_DEALS.map(a => {
-      const unlocked = state.rep >= a.minRep;
-      const active = state.activeAd === a.id;
+    document.getElementById("channelsList").innerHTML = state.channels.map(ch => {
+      const opts = state.subsidiaries.map(s => `<option value="${s.id}" ${ch.subId === s.id ? "selected" : ""}>${s.name}</option>`).join("");
       return `
-        <div class="item">
+        <div class="row-box">
+          <div>
+            <strong>📡 ${ch.name}</strong> <span class="badge badge-blue">${ch.theme}</span>
+            <div style="font-size:0.78rem; color:var(--muted); margin-top:4px;">Widzowie: ${ch.lastViewers.toLocaleString("pl-PL")} • Przychód: ${ch.lastIncome.toLocaleString("pl-PL")} PLN</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:0.7rem; color:var(--muted); margin-bottom:3px;">Właściciel w holdingu:</div>
+            <select onchange="reassignChannel('${ch.id}', this.value)">${opts}</select>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    // 3. Streaming Platforms
+    document.getElementById("vodCountBadge").textContent = `${state.vodPlatforms.length} platform`;
+    document.getElementById("vodList").innerHTML = state.vodPlatforms.length ? state.vodPlatforms.map(v => {
+      const owner = state.subsidiaries.find(s => s.id === v.subId);
+      return `
+        <div class="row-box">
+          <div>
+            <strong>📱 ${v.name}</strong> <span class="badge badge-blue">${v.focus}</span> <span class="badge badge-green">${v.price} PLN/mies.</span>
+            <div style="font-size:0.79rem; color:var(--muted); margin-top:4px;">
+              Subskrybenci: <strong class="cyan">${v.subscribers.toLocaleString("pl-PL")}</strong> • Przychód/pasmo: <strong class="green">+${v.lastRevenue.toLocaleString("pl-PL")} PLN</strong> • Spółka: ${owner ? owner.name : "Holding"}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("") : `<p style="color:var(--muted); font-size:0.85rem;">Nie masz jeszcze własnej platformy streamingowej.</p>`;
+
+    // 4. Subsidiaries
+    document.getElementById("subsidiariesList").innerHTML = state.subsidiaries.map(sub => {
+      const parent = state.subsidiaries.find(p => p.id === sub.parentId);
+      const chNames = state.channels.filter(c => c.subId === sub.id).map(c => c.name).join(", ") || "brak";
+      return `
+        <div class="row-box">
+          <div style="flex:1;">
+            <strong>🏢 ${sub.name}</strong>
+            <span class="badge">${sub.spec}</span>
+            ${sub.acquired ? '<span class="badge badge-yellow">Przejęta z giełdy</span>' : ""}
+            ${parent ? `<span class="badge badge-blue">Córka: ${parent.name}</span>` : ""}
+            <div style="font-size:0.78rem; color:var(--muted); margin-top:4px;">
+              Jakość produkcji: ~${sub.quality} • Przypisane kanały: <strong>${chNames}</strong>
+            </div>
+            <div class="progress-wrap"><div class="progress-fill" style="width:${sub.progress}%"></div></div>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    // 5. Stock Market & Buyout Offers
+    document.getElementById("stockMarketList").innerHTML = state.stockCompanies.map(st => {
+      if (st.takenOver) {
+        return `
+          <div class="row-box">
+            <div>
+              <strong>🏢 ${st.name}</strong> <span class="badge badge-green">PRZEJĘTA (100% w Holdingu)</span>
+              <div style="font-size:0.78rem; color:var(--muted); margin-top:3px;">Zarządzaj nią w zakładce „Spółki w Holdingu”.</div>
+            </div>
+          </div>
+        `;
+      }
+      const canTakeover = st.ownedPct > 50;
+      const remCost = Math.round(((100 - st.ownedPct) / 10) * st.pricePer10 * 1.1);
+      return `
+        <div class="row-box">
+          <div style="flex:1;">
+            <strong>${st.name}</strong> <span class="badge badge-blue">${st.spec}</span> <span class="badge">Kanał: ${st.channelName}</span>
+            <div style="font-size:0.79rem; color:var(--muted); margin-top:4px;">
+              Pakiet 10%: <strong>${st.pricePer10.toLocaleString("pl-PL")} PLN</strong> • Twoje udziały: <strong class="${canTakeover ? "green" : "yellow"}">${st.ownedPct}%</strong>
+            </div>
+            <div class="progress-wrap"><div class="progress-fill" style="width:${st.ownedPct}%"></div></div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:6px;">
+            <button class="btn btn-sm" ${state.money < st.pricePer10 || st.ownedPct >= 100 ? "disabled" : ""} onclick="buyShares('${st.id}')">+10% akcji</button>
+            ${canTakeover ? `<button class="btn btn-sm btn-green" ${state.money < remCost ? "disabled" : ""} onclick="takeoverCompany('${st.id}')">Przejmij firmę (${remCost.toLocaleString("pl-PL")} PLN)</button>` : ""}
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    document.getElementById("buyoutOffersList").innerHTML = state.buyoutOffers.length ? state.buyoutOffers.map(o => `
+      <div class="row-box">
+        <div>
+          <strong>💼 ${o.buyer}</strong> chce odkupić <strong>${o.pct}%</strong> udziałów w <strong>${o.companyName}</strong>
+          <div style="font-size:0.8rem; color:var(--muted); margin-top:4px;">
+            Oferta: <strong class="green">${o.offerPrice.toLocaleString("pl-PL")} PLN</strong> <span class="badge badge-green">+${o.premiumPct}% premii</span>
+          </div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-sm btn-green" onclick="acceptBuyoutOffer('${o.id}')">Sprzedaj</button>
+          <button class="btn btn-sm btn-ghost" onclick="rejectBuyoutOffer('${o.id}')">Odrzuć</button>
+        </div>
+      </div>
+    `).join("") : `<p style="color:var(--muted); font-size:0.85rem;">Brak aktywnych ofert odkupu. Kup pakiety akcji na giełdzie, aby przyciągnąć inwestorów.</p>`;
+
+    // 6. Studio & Continuous Market
+    document.getElementById("marketList").innerHTML = state.marketMovies.map(m => `
+      <div class="row-box">
+        <div>
+          <strong>🎬 ${m.title}</strong> <span class="badge badge-blue">${m.genre}</span>
+          <div style="font-size:0.78rem; color:var(--muted); margin-top:3px;">Jakość: ${m.quality}/100 • Emisje: ${m.runs}</div>
+        </div>
+        <button class="btn btn-sm" ${state.money < m.cost ? "disabled" : ""} onclick="buyMarketMovie('${m.id}')">${m.cost.toLocaleString("pl-PL")} PLN</button>
+      </div>
+    `).join("");
+
+    document.getElementById("libCount").textContent = `${state.library.length} poz.`;
+    document.getElementById("libraryList").innerHTML = state.library.map(p => `
+      <div class="row-box">
+        <div>
+          <strong>${p.title}</strong> <span class="badge">${p.genre}</span>
+          <div style="font-size:0.76rem; color:var(--muted); margin-top:2px;">Jakość: ${p.quality} • ${p.creator} • ${p.runs > 500 ? "∞" : p.runs + " em."}</div>
+        </div>
+      </div>
+    `).join("");
+
+    // 7. Finance
+    document.getElementById("adsList").innerHTML = ADS.map(a => {
+      const ok = state.rep >= a.minRep;
+      const act = state.activeAd === a.id;
+      return `
+        <div class="row-box">
           <div>
             <strong>${a.name}</strong>
-            <div style="font-size:0.82rem; color:var(--muted);">Stawka: ${a.payPer1k} PLN / 1000 widzów • Wymagana rep: ${a.minRep}%</div>
+            <div style="font-size:0.78rem; color:var(--muted);">Stawka: ${a.rate} PLN / 1k widzów • Wymagana rep: ${a.minRep}%</div>
           </div>
-          <button class="btn btn-sm" ${!unlocked || active ? "disabled" : ""} onclick="selectAd('${a.id}')">
-            ${active ? "Aktywny" : unlocked ? "Wybierz" : "Zablokowany"}
-          </button>
+          <button class="btn btn-sm" ${!ok || act ? "disabled" : ""} onclick="selectAd('${a.id}')">${act ? "Aktywny" : ok ? "Wybierz" : "Zablokowany"}</button>
         </div>
       `;
     }).join("");
 
-    // Upgrades
     document.getElementById("upgradesList").innerHTML = state.upgrades.map(u => `
-      <div class="item">
+      <div class="row-box">
         <div>
           <strong>${u.name}</strong>
-          <div style="font-size:0.82rem; color:var(--muted);">Koszt: ${u.cost.toLocaleString("pl-PL")} PLN</div>
+          <div style="font-size:0.78rem; color:var(--muted);">Koszt: ${u.cost.toLocaleString("pl-PL")} PLN</div>
         </div>
-        <button class="btn btn-sm" ${u.bought || state.money < u.cost ? "disabled" : ""} onclick="buyUpgrade('${u.id}')">
-          ${u.bought ? "Kupiono" : "Inwestuj"}
-        </button>
+        <button class="btn btn-sm" ${u.bought || state.money < u.cost ? "disabled" : ""} onclick="buyUpgrade('${u.id}')">${u.bought ? "Aktywne" : "Kup"}</button>
       </div>
     `).join("");
   }
 
-  loadGame();
+  load();
   render();
-
-  setInterval(() => {
-    tick();
-  }, 4000 / state.speed);
-
-  // Dynamiczny timer reagujący na zmianę prędkości
-  let loopTimer;
-  function startLoop() {
-    clearInterval(loopTimer);
-    loopTimer = setInterval(tick, 4000 / state.speed);
-  }
-  const origToggle = toggleSpeed;
-  toggleSpeed = function() {
-    origToggle();
-    startLoop();
-  };
   startLoop();
 </script>
 </body>
