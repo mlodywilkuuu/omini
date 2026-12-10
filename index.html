@@ -18,10 +18,36 @@ table{width:100%;border-collapse:collapse;font-size:12px}th{text-align:left;colo
 .modalback{position:fixed;inset:0;background:#000a;display:none;place-items:center;z-index:10;padding:18px}.modalback.show{display:grid}.modal{width:min(380px,100%);background:#101a22;border:1px solid #2b3d48;border-radius:13px;padding:22px;box-shadow:0 25px 90px #000b}.modal h3{margin:0 0 5px}.modal p{color:var(--muted);font-size:12px;margin:0 0 18px}.modal label{display:block;color:var(--muted);font-size:11px;margin:12px 0 5px}.modal input{width:100%;background:#081117;border:1px solid var(--line);border-radius:7px;padding:11px;color:var(--text);font:inherit}.modalactions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#173529;color:#b8ffe0;border:1px solid #28644a;padding:10px 16px;border-radius:8px;display:none;z-index:20;font-size:12px}
 @media(max-width:850px){.main{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}header{padding:0 16px}.wrap{padding:20px 14px}.topright{gap:9px}.heading h1{font-size:22px}}
 @media(max-width:480px){.stats{gap:8px}.stat{padding:13px}.value{font-size:20px}.date{display:none}.brand{font-size:13px}.topright{font-size:10px}.panel{padding:13px}.chartwrap{height:190px}}
+
+/* Sidebar navigation */
+header{margin-left:220px;width:calc(100% - 220px)}
+.wrap{margin-left:220px}
+.sidebar{position:fixed;left:0;top:66px;bottom:0;width:220px;padding:22px 13px;background:#0a1218;border-right:1px solid var(--line);z-index:4;display:flex;flex-direction:column;gap:7px}
+.side-label{font-size:9px;color:#60727d;letter-spacing:.18em;font-weight:800;padding:8px 11px 5px}
+.navitem{width:100%;display:flex;align-items:center;gap:11px;text-align:left;background:transparent;border:1px solid transparent;color:#93a4ad;padding:11px 12px;border-radius:8px;font:600 12px inherit;cursor:pointer}
+.navitem .navicon{width:20px;text-align:center;font-size:15px;color:#78909c}
+.navitem:hover{background:#111e26;color:var(--text)}
+.navitem.active{background:#142b25;border-color:#244a3c;color:var(--green)}
+.navitem.active .navicon{color:var(--green)}
+.sidebar-foot{margin-top:auto;border-top:1px solid var(--line);padding:15px 10px;color:#60727d;font-size:10px;line-height:1.6}
+.view-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.view-heading h1{font-size:23px;margin:3px 0 0;letter-spacing:-.04em}
+@media(max-width:850px){header{margin-left:0;width:100%}.sidebar{top:66px;right:0;bottom:auto;width:100%;height:62px;padding:7px 10px;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);gap:5px}.side-label,.sidebar-foot{display:none}.navitem{width:auto;min-width:max-content;padding:9px 11px;gap:7px}.wrap{margin:62px 0 0}}
+@media(max-width:480px){.navitem{font-size:10px;padding:8px}.navitem .navicon{font-size:13px;width:auto}}
 </style>
 </head>
 <body>
 <header><div><div class="brand">STRATTON <span>OAKMONT</span></div><div class="subbrand">PRIVATE INVESTMENT GROUP</div></div><div class="topright"><span class="live">● MARKET OPEN</span><span id="clock">09:30:00</span><span>PLN ▾</span></div></header>
+<nav class="sidebar" aria-label="Menu główne">
+<div class="side-label">WORKSPACE</div>
+<button class="navitem active" data-view="dashboard"><span class="navicon">⌂</span>Pulpit</button>
+<button class="navitem" data-view="market"><span class="navicon">▥</span>Rynek</button>
+<button class="navitem" data-view="portfolio"><span class="navicon">◫</span>Portfel</button>
+<button class="navitem" data-view="history"><span class="navicon">↗</span>Historia transakcji</button>
+<div class="side-label">MANAGEMENT</div>
+<button class="navitem" data-view="office"><span class="navicon">⚙</span>Zarządzanie</button>
+<div class="sidebar-foot">STRATTON OAKMONT<br>PRIVATE INVESTMENT GROUP<br><span style="color:var(--green)">● SYSTEM ONLINE</span></div>
+</nav>
 <main class="wrap">
 <div class="heading"><div><div class="eyebrow">Trading floor / overview</div><h1>Centrum dowodzenia</h1></div><div class="date" id="today"></div></div>
 <section class="stats">
@@ -67,6 +93,26 @@ document.getElementById('pause').onclick=()=>{paused=!paused;document.getElement
 document.getElementById('reset').onclick=()=>{if(confirm('Na pewno zresetować grę? Cały zapis i historia zostaną usunięte.')){localStorage.removeItem('stratton-save');cash=250000;positions={};history=[];stocks=initial.map(([symbol,name,price])=>({symbol,name,price,base:price,change:0}));points=[250000];tick=0;render();toast('Rozpoczęto nową sesję.')}};
 document.querySelectorAll('[data-period]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-period]').forEach(x=>x.classList.remove('active'));b.classList.add('active');period=b.dataset.period;draw()});
 function marketTick(){if(paused)return;tick++;stocks.forEach(s=>{let move=(Math.random()-.49)*.012;s.price=Math.max(.5,s.price*(1+move));s.change=(s.price/s.base-1)*100});points.push(equity());if(points.length>200)points.shift();render()}
+
+const viewNodes={
+ dashboard:[document.querySelector('.stats'),document.getElementById('chart').closest('.panel'),document.getElementById('market').closest('.panel'),document.getElementById('portfolio').closest('.panel'),document.getElementById('activity').closest('.panel'),document.getElementById('speed').closest('.panel')],
+ market:[document.getElementById('market').closest('.panel')],
+ portfolio:[document.getElementById('portfolio').closest('.panel')],
+ history:[document.getElementById('activity').closest('.panel')],
+ office:[document.getElementById('speed').closest('.panel')]
+};
+const viewTitles={dashboard:['Trading floor / overview','Centrum dowodzenia'],market:['Markets / live quotes','Rynek i notowania'],portfolio:['Your book / assets','Mój portfel'],history:['Activity / transactions','Historia transakcji'],office:['Management / desk controls','Zarządzanie sesją']};
+function setView(view){
+ document.querySelectorAll('.navitem').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
+ const all=[...new Set(Object.values(viewNodes).flat())];
+ all.forEach(node=>{node.style.display=(viewNodes[view]||viewNodes.dashboard).includes(node)?'':'none'});
+ document.querySelector('.heading .eyebrow').textContent=viewTitles[view][0];
+ document.querySelector('.heading h1').textContent=viewTitles[view][1];
+ document.querySelector('.stats').style.display=view==='dashboard'?'grid':'none';
+ document.querySelector('.main').style.display='block';
+ document.querySelector('.main aside').style.display='contents';
+}
+document.querySelectorAll('.navitem').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
 load();document.getElementById('today').textContent=new Date().toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long',year:'numeric'});render();setInterval(()=>{let d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('pl-PL')},1000);setInterval(marketTick,1800);document.getElementById('speed').onchange=e=>{clearInterval(window.marketTimer);window.marketTimer=setInterval(marketTick,1800/Number(e.target.value))};window.addEventListener('resize',draw);
 </script>
 </body></html>
