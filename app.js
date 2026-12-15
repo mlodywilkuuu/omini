@@ -7,7 +7,7 @@ const prefixes=['Quantum','Nova','Vertex','Aether','Nex','Titan','Orbit','Core',
 const suffixes=['Systems','Dynamics','Labs','Technologies','Industries','Works','AI','Global','Networks','Logic','Capital','Digital'];
 const products=['Platforma AI','Procesor nowej generacji','System chmurowy','Autonomiczny moduł','Pakiet analityczny','Układ graficzny','Robot przemysłowy','Silnik symulacyjny'];
 const upgradeCatalog=[["strategy","Strategia","Plan pięcioletni","25 mln","growth",0.15],["strategy","Strategia","Biuro fuzji i przejęć","40 mln","acquisition",0.02],["strategy","Strategia","Optymalizacja portfela","18 mln","margin",0.01],["strategy","Strategia","Zarządzanie holdingiem","32 mln","revenue",0.025],["strategy","Strategia","Rada nadzorcza","15 mln","dividend",0.003],["operations","Operacje","Fabryka półprzewodników","55 mln","revenue",0.05],["operations","Operacje","Automatyzacja produkcji","28 mln","margin",0.015],["operations","Operacje","Centrum jakości","16 mln","volatility",-0.01],["operations","Operacje","Chłodzenie centrów danych","22 mln","revenue",0.02],["operations","Operacje","Energooszczędne serwerownie","35 mln","margin",0.02],["talent","Talenty","Akademia inżynierów","20 mln","growth",0.12],["talent","Talenty","Program talentów AI","24 mln","growth",0.14],["talent","Talenty","Premie za innowacje","12 mln","revenue",0.02],["talent","Talenty","Międzynarodowa rekrutacja","30 mln","growth",0.16],["talent","Talenty","Zespół liderów","19 mln","margin",0.012],["logistics","Logistyka","Flota transportowa","18 mln","revenue",0.02],["logistics","Logistyka","Magazyny regionalne","26 mln","revenue",0.03],["logistics","Logistyka","Łańcuch dostaw AI","34 mln","margin",0.018],["logistics","Logistyka","Umowy surowcowe","21 mln","volatility",-0.012],["logistics","Logistyka","Centrum dystrybucji","29 mln","revenue",0.025],["contracts","Kontrakty","Kontrakty rządowe","45 mln","revenue",0.055],["contracts","Kontrakty","Umowy z hyperscalerami","50 mln","revenue",0.06],["contracts","Kontrakty","Licencje enterprise","23 mln","dividend",0.006],["contracts","Kontrakty","Partnerstwa OEM","27 mln","revenue",0.035],["contracts","Kontrakty","Długoterminowe SLA","17 mln","volatility",-0.015],["marketing","Marketing","Globalna kampania marki","22 mln","revenue",0.025],["marketing","Marketing","Konferencja technologiczna","14 mln","growth",0.08],["marketing","Marketing","Fundusz deweloperów","19 mln","revenue",0.03],["marketing","Marketing","Program partnerski","25 mln","margin",0.015],["marketing","Marketing","Centrum relacji inwestorskich","11 mln","volatility",-0.01],["risk","Ryzyko","Fundusz rezerwowy","30 mln","volatility",-0.025],["risk","Ryzyko","Audyt cyberbezpieczeństwa","18 mln","volatility",-0.02],["risk","Ryzyko","Ubezpieczenie aktywów","16 mln","volatility",-0.018],["risk","Ryzyko","Zespół compliance","13 mln","margin",0.01],["risk","Ryzyko","Testy odporności kryzysowej","20 mln","volatility",-0.02],["global","Ekspansja globalna","Kampus w Europie","38 mln","revenue",0.04],["global","Ekspansja globalna","Oddział w Azji","42 mln","revenue",0.045],["global","Ekspansja globalna","Centrum w Ameryce Płd.","31 mln","growth",0.12],["global","Ekspansja globalna","Sieć centrów danych","60 mln","revenue",0.065],["global","Ekspansja globalna","Globalne biuro sprzedaży","36 mln","margin",0.02],["innovation","Innowacje","Laboratorium chipów 2 nm","48 mln","growth",0.22],["innovation","Innowacje","Komputery kwantowe","65 mln","growth",0.25],["innovation","Innowacje","Robotyka nowej generacji","39 mln","revenue",0.04],["innovation","Innowacje","Platforma autonomiczna","44 mln","revenue",0.045],["innovation","Innowacje","Badania nad fotoniką","52 mln","growth",0.2],["achievements","Osiągnięcia","Certyfikat lidera rynku","10 mln","market",0.01],["achievements","Osiągnięcia","Nagroda innowacyjności","12 mln","growth",0.1],["achievements","Osiągnięcia","Klub bilionowej wyceny","75 mln","market",0.025],["achievements","Osiągnięcia","Fundacja edukacyjna","15 mln","revenue",0.015],["achievements","Osiągnięcia","Muzeum technologii","9 mln","brand",0.02]];
-const state={upgrades:[],cash:250000000,year:1,quarter:1,companies:[],history:[],ownedProducts:[],chart:[],lastIncome:0,tab:'overview',nextId:1,tick:0,loan:0,research:0,marketIndex:1000,news:[],};
+const state={upgrades:[],cash:250000000,year:1,quarter:1,companies:[],history:[],ownedProducts:[],chart:[],lastIncome:0,tab:'overview',nextId:1,tick:0,loan:0,research:0,marketIndex:1000,news:[],stores:[],nextStoreId:1,selectedStoreType:'convenience'};
 function makeCompany(name,sector,parent=null){
  const value=rand(8,95)*1e6,shares=rand(8,80)*1e6,price=value/shares;
  return {id:state.nextId++,name,sector,value,shares,price,owned:0,parent,subs:[],products:Array.from({length:rand(1,3)},()=>({id:state.nextId++,name:pick(products),value:rand(1,12)*1e6,owner:null})),revenue:Math.round(value*(.08+Math.random()*.13)),growth:rand(2,16)/10,profitMargin:rand(10,36)/100,dividend:rand(1,7)/100,age:0,public:true,volatility:rand(7,24)/100,history:[]};
@@ -62,7 +62,7 @@ function tick(){
   if(c.owned>0)dividend+=c.revenue*c.profitMargin*c.dividend*c.owned/100;
  }
  const operating=controlled().reduce((s,c)=>s+c.revenue*c.profitMargin*.10,0);
- const income=Math.round(dividend+operating);
+ const retailGross=storeRevenue()/4;\n const retailNet=retailGross*(1-(state.stores||[]).reduce((s,x)=>s+(storeTypes[x.type]?.expense||.4),0)/Math.max(1,(state.stores||[]).length));\n const income=Math.round(dividend+operating+retailNet);
  if(income>0){flow(income,'dywidendy i zyski');state.lastIncome=income;}
  if(state.loan>0){const interest=Math.round(state.loan*.01);state.loan+=interest;if(state.cash>interest)flow(-interest,'odsetki bankowe');}
  state.marketIndex=Math.max(100,state.marketIndex*(1+marketMove/Math.max(1,all().length)*.28));
@@ -86,6 +86,65 @@ function portfolio(){const items=state.ownedProducts;return `<div class="panel">
 function wallstreet(){const mine=all().filter(c=>c.owned>0);return `<div class="section-head"><div><h2>Twój rachunek maklerski</h2><p>Portfel akcji, wyceny i możliwość redukcji pozycji.</p></div></div><div class="panel"><div class="product-row"><span>Wartość portfela akcji</span><strong>${money(mine.reduce((s,c)=>s+c.value*c.owned/100,0))}</strong></div><div class="product-row"><span>Gotówka</span><strong>${money(state.cash)}</strong></div><div class="divider"></div>${mine.length?mine.map(c=>`<div class="product-row"><div><strong>${c.name}</strong><span class="muted">${c.owned.toFixed(1)}% · ${money(c.price)} / akcję</span></div><div><strong>${money(c.value*c.owned/100)}</strong><button class="btn danger" data-sell="${c.id}" data-pct="10">Sprzedaj 10%</button></div></div>`).join(''):'<div class="empty">Brak akcji w portfelu. Znajdź okazje na rynku spółek.</div>'}</div>`;}
 function bank(){return `<div class="section-head"><div><h2>Wall Street Bank</h2><p>Finansowanie ekspansji i kontrola zadłużenia.</p></div></div><div class="grid-two"><div class="panel"><div class="panel-title">KREDYT INWESTYCYJNY</div><div class="product-row"><span>Saldo zadłużenia</span><strong>${money(state.loan)}</strong></div><div class="product-row"><span>Oprocentowanie</span><strong>1% / symulowany kwartał</strong></div><div class="company-actions"><button class="btn primary" data-loan>Weź kredyt 25 mln</button><button class="btn" data-repay>Spłać kredyt</button></div></div><div class="panel"><div class="panel-title">KONDYCJA FINANSOWA</div><div class="product-row"><span>Gotówka</span><strong>${money(state.cash)}</strong></div><div class="product-row"><span>Wycena grupy</span><strong>${money(groupValue())}</strong></div><div class="product-row"><span>Wynik kwartalny</span><strong class="positive">${money(state.lastIncome)}</strong></div></div></div>`;}
 function research(){const cost=5e6*(1+state.research*.7);return `<div class="section-head"><div><h2>Centrum badań i rozwoju</h2><p>Inwestuj w technologię, aby zwiększać tempo rozwoju wszystkich kontrolowanych spółek.</p></div></div><div class="panel"><div class="product-row"><span>Poziom R&D</span><strong>${state.research}</strong></div><div class="product-row"><span>Koszt kolejnego poziomu</span><strong>${money(cost)}</strong></div><button class="btn primary" data-research>Finansuj badania</button></div>`;}
+
+
+const storeTypes={
+ convenience:{name:'Sklep osiedlowy',cost:8000000,revenue:900000,expense:.34,color:'#9be34b',desc:'Mały sklep blisko mieszkańców. Niski koszt wejścia.'},
+ supermarket:{name:'Supermarket',cost:22000000,revenue:2300000,expense:.38,color:'#6da9ff',desc:'Duży sklep spożywczy o wysokim obrocie.'},
+ electronics:{name:'Sklep elektroniczny',cost:35000000,revenue:3400000,expense:.42,color:'#c49bff',desc:'Elektronika, komputery i sprzęt premium.'},
+ flagship:{name:'Flagship store',cost:65000000,revenue:6200000,expense:.46,color:'#ffbf69',desc:'Reprezentacyjny salon w najlepszej lokalizacji.'}
+};
+let storeMap=null,storeMarkers=null;
+function storeRevenue(){return (state.stores||[]).reduce((s,x)=>s+x.revenue,0);}
+function mapPage(){
+ const count=(state.stores||[]).length;
+ return '<div class="section-head"><div><h2>Mapa ekspansji — OpenStreetMap</h2><p>Wybierz format sklepu, a następnie kliknij dowolne miejsce na mapie, aby postawić placówkę.</p></div><span class="tag green">'+count+' SKLEPÓW</span></div>'+
+ '<div class="map-toolbar"><div class="map-types">'+Object.entries(storeTypes).map(([id,t])=>'<button class="store-type '+(state.selectedStoreType===id?'selected':'')+'" data-select-store="'+id+'"><b>'+t.name+'</b><small>'+money(t.cost)+'</small></button>').join('')+'</div><div class="map-help">Tryb budowy: <strong>'+storeTypes[state.selectedStoreType].name+'</strong> · kliknij mapę, aby wybrać lokalizację.</div></div>'+
+ '<div id="store-map" class="store-map"></div><div class="map-foot"><span>Mapa © OpenStreetMap contributors</span><span>Przybliżaj i przesuwaj mapę, aby znaleźć najlepszą lokalizację.</span></div>';
+}
+function storesPage(){
+ const stores=state.stores||[];
+ return '<div class="section-head"><div><h2>Twoja sieć handlowa</h2><p>Zarządzaj placówkami, sprawdzaj przychody i rozwijaj zasięg marki.</p></div><button class="btn primary" data-goto="map">+ Zbuduj sklep na mapie</button></div>'+
+ '<div class="market-strip"><div><small>LICZBA PLACÓWEK</small><strong>'+stores.length+'</strong></div><div><small>PRZYCHÓD / KWARTAŁ</small><strong>'+money(storeRevenue())+'</strong></div><div><small>ŚREDNI PRZYCHÓD SKLEPU</small><strong>'+money(stores.length?storeRevenue()/stores.length:0)+'</strong></div></div>'+
+ (stores.length?'<div class="company-list">'+stores.map(s=>'<article class="company-card store-card"><div><div class="company-name">'+s.name+'</div><div class="company-meta">'+storeTypes[s.type].name+' · '+Number(s.lat).toFixed(3)+', '+Number(s.lng).toFixed(3)+'</div><span class="tag green">OTWARTY</span></div><div class="company-value">'+money(s.revenue)+'<div class="company-meta">przychód / kwartał</div></div><div class="company-actions"><span class="tiny muted">Koszty operacyjne: '+Math.round(storeTypes[s.type].expense*100)+'%</span><button class="btn" data-store-focus="'+s.id+'">Pokaż na mapie</button></div></article>').join('')+'</div>':'<div class="empty">Nie masz jeszcze żadnego sklepu. Otwórz mapę i postaw pierwszą placówkę.</div>');
+}
+function buildStore(lat,lng){
+ const type=state.selectedStoreType,t=storeTypes[type];if(!t)return;
+ if(state.cash<t.cost){notify('Za mało gotówki na budowę tego sklepu.');return;}
+ const id=state.nextStoreId++;
+ flow(-t.cost,'budowa: '+t.name);
+ const store={id,type,name:t.name+' #'+id,lat,lng,revenue:t.revenue,openedAt:'R'+state.year+' Q'+state.quarter};
+ state.stores=state.stores||[];state.stores.push(store);
+ log('Otwarto '+store.name+' na mapie.');
+ addNews('NOWA PLACÓWKA',store.name+' rozpoczyna działalność. Prognozowany przychód: '+money(store.revenue)+' na kwartał.');
+ notify('Sklep wybudowany! Dodano placówkę do sieci.');
+ render();
+}
+function initStoreMap(){
+ const el=$('#store-map');if(!el||typeof L==='undefined')return;
+ if(storeMap){storeMap.invalidateSize();refreshStoreMarkers();return;}
+ storeMap=L.map(el,{worldCopyJump:true}).setView([52.1,19.4],6);
+ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(storeMap);
+ storeMarkers=L.layerGroup().addTo(storeMap);
+ storeMap.on('click',e=>buildStore(e.latlng.lat,e.latlng.lng));
+ refreshStoreMarkers();
+ setTimeout(()=>storeMap&&storeMap.invalidateSize(),150);
+}
+function refreshStoreMarkers(){
+ if(!storeMap||!storeMarkers)return;
+ storeMarkers.clearLayers();
+ (state.stores||[]).forEach(s=>{
+  const t=storeTypes[s.type]||storeTypes.convenience;
+  const marker=L.circleMarker([s.lat,s.lng],{radius:9,color:t.color,weight:3,fillColor:t.color,fillOpacity:.85});
+  marker.bindPopup('<b>'+s.name+'</b><br>'+t.name+'<br>Przychód / kwartał: '+money(s.revenue));
+  marker.addTo(storeMarkers);
+ });
+}
+function focusStore(id){
+ const s=(state.stores||[]).find(x=>x.id===id);if(!s)return;
+ state.tab='map';render();
+ setTimeout(()=>{if(storeMap){storeMap.setView([s.lat,s.lng],13);storeMarkers.eachLayer(m=>{const p=m.getLatLng();if(Math.abs(p.lat-s.lat)<.00001&&Math.abs(p.lng-s.lng)<.00001)m.openPopup();});}},250);
+}
 
 function upgradePage(tab){
  const rows=upgradeCatalog.filter(x=>x[0]===tab),owned=state.upgrades||[];
@@ -112,8 +171,8 @@ function render(){
   if(!state.tab)state.tab='overview';
   const worth=state.cash+groupValue();
   $('#net-worth').textContent=money(worth);$('#cash').textContent=money(state.cash);$('#revenue').textContent=money(groupRevenue());$('#company-count').textContent=controlled().length;$('#market-count').textContent=all().filter(c=>c.owned<100).length;$('#sim-date').textContent='ROK '+state.year+' • Q'+state.quarter;
-  const titles={overview:'Przegląd imperium',market:'Rynek spółek',holdings:'Grupa kapitałowa',products:'Portfolio produktów',wallstreet:'Wall Street — portfel',bank:'Bank i finansowanie',research:'Badania i rozwój',strategy:'Strategia',operations:'Operacje',talent:'Talenty',logistics:'Logistyka',contracts:'Kontrakty',marketing:'Marketing',risk:'Zarządzanie ryzykiem',global:'Ekspansja globalna',innovation:'Innowacje',achievements:'Osiągnięcia'};
-  const views={overview,market,holdings,products:portfolio,wallstreet,bank,research,strategy:()=>upgradePage('strategy'),operations:()=>upgradePage('operations'),talent:()=>upgradePage('talent'),logistics:()=>upgradePage('logistics'),contracts:()=>upgradePage('contracts'),marketing:()=>upgradePage('marketing'),risk:()=>upgradePage('risk'),global:()=>upgradePage('global'),innovation:()=>upgradePage('innovation'),achievements:()=>upgradePage('achievements')};
+  const titles={overview:'Przegląd imperium',map:'Mapa budowy sklepów',stores:'Sieć sklepów',market:'Rynek spółek',holdings:'Grupa kapitałowa',products:'Portfolio produktów',wallstreet:'Wall Street — portfel',bank:'Bank i finansowanie',research:'Badania i rozwój',strategy:'Strategia',operations:'Operacje',talent:'Talenty',logistics:'Logistyka',contracts:'Kontrakty',marketing:'Marketing',risk:'Zarządzanie ryzykiem',global:'Ekspansja globalna',innovation:'Innowacje',achievements:'Osiągnięcia'};
+  const views={overview,map:mapPage,stores:storesPage,market,holdings,products:portfolio,wallstreet,bank,research,strategy:()=>upgradePage('strategy'),operations:()=>upgradePage('operations'),talent:()=>upgradePage('talent'),logistics:()=>upgradePage('logistics'),contracts:()=>upgradePage('contracts'),marketing:()=>upgradePage('marketing'),risk:()=>upgradePage('risk'),global:()=>upgradePage('global'),innovation:()=>upgradePage('innovation'),achievements:()=>upgradePage('achievements')};
   const view=views[state.tab]||overview;
   $('#page-title').textContent=titles[state.tab]||'Przegląd imperium';
   $('#view').innerHTML=view();
@@ -124,7 +183,7 @@ function render(){
  }
 }
 function save(){localStorage.setItem('nvidiaEmpireSave',JSON.stringify(state));notify('Gra zapisana lokalnie w tej przeglądarce.');}
-function load(){try{const s=JSON.parse(localStorage.getItem('nvidiaEmpireSave'));if(s&&s.companies){Object.assign(state,s);for(const c of all()){c.price=c.price||c.value/(c.shares||1e7);c.shares=c.shares||1e7;c.history=c.history||[];c.volatility=c.volatility||.14;c.subs=c.subs||[];}state.news=state.news||[];state.upgrades=state.upgrades||[];state.chart=(state.chart||[]).map(x=>typeof x==='number'?{value:x,market:1000}:x);return true;}}catch(e){}return false;}
+function load(){try{const s=JSON.parse(localStorage.getItem('nvidiaEmpireSave'));if(s&&s.companies){Object.assign(state,s);for(const c of all()){c.price=c.price||c.value/(c.shares||1e7);c.shares=c.shares||1e7;c.history=c.history||[];c.volatility=c.volatility||.14;c.subs=c.subs||[];}state.news=state.news||[];state.upgrades=state.upgrades||[];state.stores=state.stores||[];state.nextStoreId=state.nextStoreId||((state.stores.reduce((m,x)=>Math.max(m,x.id||0),0))+1);state.selectedStoreType=state.selectedStoreType||'convenience';state.chart=(state.chart||[]).map(x=>typeof x==='number'?{value:x,market:1000}:x);return true;}}catch(e){}return false;}
 // Nawigacja obsługiwana osobno, w fazie capture — kliknięcia w ikonę lub tekst też zmieniają widok.
 document.addEventListener('click',e=>{
  const tabButton=e.target.closest('[data-tab]');
