@@ -96,9 +96,8 @@ function workforceTick(c){
 }
 function autoSupplyInvestment(c){
  setupSupply(c);
- if(!c.restaurants.length)return;
- if(state.tick%20===0&&!c.factories.length){
-  const markets=companyMarkets(c),m=markets[0];if(m){const city=pick(m.cities);c.factories.push({id:state.nextId++,name:c.name+' Fabryka #1',city:city[0],country:m.country,recipe:'Burgery',capacity:500,efficiency:1,automated:true});c.revenue=Math.max(1000,c.revenue-1800000);addNews('FABRYKA URUCHOMIONA',c.name+' automatycznie inwestuje we własną fabrykę.');}
+ if(c.restaurants.length&&state.tick%20===0&&!c.factories.length){
+  const markets=companyMarkets(c),m=markets[0];if(m){const city=pick(m.cities),recipe=supplyRecipes[0];c.factories.push({id:state.nextId++,name:c.name+' Fabryka #1',city:city[0],country:m.country,recipe:recipe.output,capacity:500,efficiency:1,automated:true});c.revenue=Math.max(1000,c.revenue-1800000);addNews('FABRYKA URUCHOMIONA',c.name+' automatycznie inwestuje we własną fabrykę.');}
  }
  if(state.tick%24===0){
   const needed=[...new Set(c.factories.map(f=>(supplyRecipes.find(x=>x.output===f.recipe)||supplyRecipes[0]).input))];
