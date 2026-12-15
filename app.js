@@ -225,10 +225,17 @@ function buyShares(id,pct){
  flow(-price,'odkupienie '+amount.toFixed(1)+'% '+c.name);let left=amount;
  for(const sh of c.shareholders){if(left<=0)break;const take=Math.min(sh.percent,amount*sh.percent/Math.max(.0001,outside));sh.percent=Math.max(0,sh.percent-take);left-=take;}
  c.shareholders=c.shareholders.filter(x=>x.percent>.001);c.owned+=amount;c.value+=price*.08;c.price*=1+Math.min(.025,amount/100*.05);
- if(c.owned>=99.999){c.owned=100;c.public=false;addNews('PEŁNE PRZEJĘCIE: '+c.name,'Holding posiada 100% udziałów. Firma została w całości przejęta.');notify('Pełne przejęcie '+c.name+' — masz 100% udziałów!');}
+ if(c.owned>=99.999){c.owned=100;c.public=false;transferToGroup(c);addNews('PEŁNE PRZEJĘCIE: '+c.name,'Holding posiada 100% udziałów. Firma została w całości przejęta i przeniesiona do struktury spółek zależnych.');notify('Pełne przejęcie '+c.name+' — firma dołączona do grupy kapitałowej!');}
  else if(c.owned>=50){c.public=false;addNews('PAKIET KONTROLNY: '+c.name,'Holding przekroczył 50% udziałów i uzyskał kontrolę nad zarządem.');notify('Masz większość — możesz zarządzać firmą!');}
  else {log('Odkupiono '+amount.toFixed(1)+'% akcji '+c.name+'.');notify('Udziały dodane do portfela.');}
  render();if($('#share-modal'))openShareholders(id);
+}
+function transferToGroup(company){
+ // Wybierz istniejącą kontrolowaną spółkę nadrzędną; jeśli to pierwsza firma grupy, zostaje holdingiem dla kolejnych przejęć.
+ const roots=state.companies.filter(x=>x.id!==company.id&&x.owned>=50&&!x.parent).sort((a,b)=>(b.owned-a.owned)||(b.value-a.value));
+ if(company.parent){const previous=all().find(x=>x.id===company.parent);if(previous)previous.subs=(previous.subs||[]).filter(x=>x.id!==company.id);}
+ if(roots.length){const parent=roots[0];state.companies=state.companies.filter(x=>x.id!==company.id);parent.subs=parent.subs||[];if(!parent.subs.some(x=>x.id===company.id))parent.subs.push(company);company.parent=parent.id;}
+ else {company.parent=null;company.groupHolding=true;}
 }
 function buyout(id){const c=all().find(x=>x.id===id);if(c)buyShares(id,100-c.owned);}
 function sellShares(id,pct){const c=all().find(x=>x.id===id);if(!c||c.owned<=0)return;const amount=Math.min(pct,c.owned),proceeds=c.shares*amount/100*c.price*.975;c.owned-=amount;c.shareholders=c.shareholders||[];c.shareholders.push({name:'Inwestorzy giełdowi',percent:amount});flow(proceeds,'sprzedaż akcji');if(c.owned<50)c.public=true;log('Sprzedano '+amount.toFixed(1)+'% akcji '+c.name+'.');render();}
@@ -381,26 +388,6 @@ function buildStore(lat,lng){
  addNews('NOWA PLACÓWKA',store.name+' rozpoczyna działalność. Prognozowany przychód: '+money(store.revenue)+' na kwartał.');
  notify('Sklep wybudowany! Dodano placówkę do sieci.');
  render();
-}
-function initStoreMap(){
- const el=$('#store-map');if(!el||typeof L==='undefined')return;
- if(storeMap){storeMap.invalidateSize();refreshStoreMarkers();return;}
- storeMap=L.map(el,{worldCopyJump:true}).setView([52.1,19.4],6);
- L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(storeMap);
- storeMarkers=L.layerGroup().addTo(storeMap);
- storeMap.on('click',e=>buildStore(e.latlng.lat,e.latlng.lng));
- refreshStoreMarkers();
- setTimeout(()=>storeMap&&storeMap.invalidateSize(),150);
-}
-function refreshStoreMarkers(){
- if(!storeMap||!storeMarkers)return;
- storeMarkers.clearLayers();
- (state.stores||[]).forEach(s=>{
-  const t=storeTypes[s.type]||storeTypes.convenience;
-  const marker=L.circleMarker([s.lat,s.lng],{radius:9,color:t.color,weight:3,fillColor:t.color,fillOpacity:.85});
-  marker.bindPopup('<b>'+s.name+'</b><br>'+t.name+'<br>Przychód / kwartał: '+money(s.revenue));
-  marker.addTo(storeMarkers);
- });
 }
 function focusStore(id){
  const s=(state.stores||[]).find(x=>x.id===id);if(!s)return;
