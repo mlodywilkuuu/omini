@@ -81,10 +81,21 @@ function signFarmContract(c){
  setupSupply(c);const good=pick(farmGoods.filter(g=>!c.farmContracts.some(x=>x.good===g))||farmGoods);
  const available=farmGoods.filter(g=>!c.farmContracts.some(x=>x.good===g));
  if(!available.length){notify('Masz już umowy na wszystkie kategorie surowców.');return;}
- const chosen=pick(available),cost=350000;
+ const chosen=available.includes('Mięso wołowe')?'Mięso wołowe':pick(available),cost=350000;
  if(state.cash<cost){notify('Zaliczka dla gospodarstwa wynosi 350 000 USD.');return;}
  flow(-cost,'umowa z gospodarstwem');c.farmContracts.push({id:state.nextId++,supplier:['Gospodarstwo Zielone Pole','AgroPartner','FarmCo','Polska Grupa Rolna'][rand(0,3)],good:chosen,quantity:rand(180,320),price:chosen==='Mięso wołowe'?42:chosen==='Ziemniaki'?9:chosen==='Mąka'?6:11,active:true});
  addNews('UMOWA Z DOSTAWCĄ',c.name+' podpisuje kontrakt na dostawy: '+chosen+'.');save();render();
+}
+function autoSupplyInvestment(c){
+ setupSupply(c);
+ if(!c.restaurants.length)return;
+ if(state.tick%20===0&&!c.factories.length){
+  const markets=companyMarkets(c),m=markets[0];if(m){const city=pick(m.cities);c.factories.push({id:state.nextId++,name:c.name+' Fabryka #1',city:city[0],country:m.country,recipe:'Burgery',capacity:500,efficiency:1,automated:true});c.revenue=Math.max(1000,c.revenue-1800000);addNews('FABRYKA URUCHOMIONA',c.name+' automatycznie inwestuje we własną fabrykę.');}
+ }
+ if(state.tick%24===0&&!c.farmContracts.some(x=>x.good==='Mięso wołowe')){
+  c.farmContracts.push({id:state.nextId++,supplier:pick(['Gospodarstwo Zielone Pole','AgroPartner','FarmCo','Polska Grupa Rolna']),good:'Mięso wołowe',quantity:240,price:42,active:true,automated:true});
+  addNews('KONTRAKT ROLNY',c.name+' automatycznie zawiera umowę na dostawy mięsa wołowego.');
+ }
 }
 function addStock(obj,key,qty){obj[key]=(obj[key]||0)+qty;}
 function supplyChainTick(c){
@@ -211,7 +222,7 @@ function tick(){
  if(state.tick%3===0)generateCompany();
  if(state.tick%4===0)for(const company of all())expandCompany(company);
  if(state.tick%8===0)for(const company of all())developCompany(company);
- for(const company of all())supplyChainTick(company);
+ for(const company of all()){autoSupplyInvestment(company);supplyChainTick(company);}
  let dividend=0,marketMove=0;
  for(const c of all()){
   setupCompanyAssets(c);
