@@ -268,7 +268,7 @@ function editSubsidiary(id){
  const sector=prompt('Branża / profil działalności:',c.sector||'');if(sector===null)return;
  const current=(c.operatingCountries||['Polska']).join(', ');
  const countryText=prompt('Kraje działalności — wpisz nazwy oddzielone przecinkami. Dostępne kraje świata:\n'+allCountries.join(', '),current);if(countryText===null)return;
- const chosen=countryText.split(',').map(x=>x.trim()).filter(Boolean);
+ const chosen=countryText.split(',').map(x=>x.trim()).filter(Boolean).map(x=>allCountries.find(k=>k.toLocaleLowerCase('pl')===x.toLocaleLowerCase('pl'))||(x==='USA'?'Stany Zjednoczone':x==='ZEA'?'Zjednoczone Emiraty Arabskie':x));
  const invalid=chosen.filter(x=>!allCountries.some(k=>k.toLocaleLowerCase('pl')===x.toLocaleLowerCase('pl')));
  if(invalid.length){notify('Nieznane kraje: '+invalid.join(', '));return;}
  const strategy=prompt('Strategia spółki (możesz wpisać własną):\n'+strategyOptions.join(' · '),c.strategy||strategyOptions[0]);if(strategy===null)return;
