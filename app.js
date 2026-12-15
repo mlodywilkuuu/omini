@@ -306,10 +306,51 @@ const storeTypes={
 let storeMap=null,storeMarkers=null;
 function storeRevenue(){return 0;}
 function mapPage(){
- const count=(state.stores||[]).length;
- return '<div class="section-head"><div><h2>Mapa ekspansji — OpenStreetMap</h2><p>Wybierz format sklepu, a następnie kliknij dowolne miejsce na mapie, aby postawić placówkę.</p></div><span class="tag green">'+count+' SKLEPÓW</span></div>'+
- '<div class="map-toolbar"><div class="map-types">'+Object.entries(storeTypes).map(([id,t])=>'<button class="store-type '+(state.selectedStoreType===id?'selected':'')+'" data-select-store="'+id+'"><b>'+t.name+'</b><small>'+money(t.cost)+'</small></button>').join('')+'</div><div class="map-help">Tryb budowy: <strong>'+storeTypes[state.selectedStoreType].name+'</strong> · kliknij mapę, aby wybrać lokalizację.</div></div>'+
- '<div id="store-map" class="store-map"></div><div class="map-foot"><span>Mapa © OpenStreetMap contributors</span><span>Przybliżaj i przesuwaj mapę, aby znaleźć najlepszą lokalizację.</span></div>';
+ const managed=controlled();if(!state.mapCompanyId&&managed.length)state.mapCompanyId=managed[0].id;
+ const selected=managed.find(c=>c.id===+state.mapCompanyId)||managed[0];
+ const type=state.mapBuildType||'restaurant';
+ return '<div class="section-head"><div><h2>Mapa budowy — OpenStreetMap</h2><p>Wybierz spółkę i obiekt, a następnie kliknij miejsce na mapie. Możesz budować w krajach działalności tej spółki.</p></div><span class="tag green">'+all().reduce((n,c)=>n+c.restaurants.length,0)+' RESTAURACJI · '+all().reduce((n,c)=>n+c.logisticsCenters.length,0)+' CENTRÓW</span></div>'+
+ '<div class="map-toolbar"><label class="map-choice">Spółka<select id="map-company">'+managed.map(c=>'<option value="'+c.id+'" '+(selected&&selected.id===c.id?'selected':'')+'>'+c.name+'</option>').join('')+'</select></label>'+
+ '<div class="map-types"><button class="store-type '+(type==='restaurant'?'selected':'')+'" data-map-type="restaurant"><b>🍔 Restauracja</b><small>650 000 USD</small></button><button class="store-type '+(type==='center'?'selected':'')+'" data-map-type="center"><b>🚚 Centrum logistyczne</b><small>3 200 000 USD</small></button></div>'+
+ '<div class="map-help">Tryb budowy: <strong>'+(type==='restaurant'?'Restauracja':'Centrum logistyczne')+'</strong> · kliknij mapę, aby wybrać dokładną lokalizację.</div></div>'+
+ '<div id="store-map" class="store-map"></div><div class="map-foot"><span>Mapa © OpenStreetMap contributors</span><span>Znaczniki pokazują restauracje i centra wszystkich spółek.</span></div>';
+}
+function nearestMarket(lat,lng){
+ let best=null,dist=Infinity;
+ for(const m of worldMarkets)for(const city of m.cities){const d=(city[1]-lat)**2*Math.cos(lat*Math.PI/180)**2+(city[2]-lng)**2;if(d<dist){dist=d;best={country:m.country,city:city[0]};}}
+ return best;
+}
+function buildAtMap(lat,lng){
+ const c=all().find(x=>x.id===+state.mapCompanyId),type=state.mapBuildType||'restaurant';
+ if(!c){notify('Wybierz kontrolowaną spółkę.');return;}
+ const location=nearestMarket(lat,lng),markets=companyMarkets(c);
+ if(!markets.some(m=>m.country===location.country)){notify('Ta spółka nie działa w kraju: '+location.country+'. Wybierz lokalizację w kraju jej działalności.');return;}
+ const cost=type==='center'?3200000:650000;
+ if(state.cash<cost){notify('Za mało gotówki na tę inwestycję.');return;}
+ flow(-cost,type==='center'?'budowa centrum na mapie':'budowa restauracji na mapie');
+ const id=state.nextId++,city=location.city;
+ if(type==='center')c.logisticsCenters.push({id,name:c.name+' Centrum logistyczne #'+(c.logisticsCenters.length+1),city,country:location.country,lat,lng,capacity:rand(5000,12000),stock:{}});
+ else c.restaurants.push({id,name:c.name+' Restaurant #'+(c.restaurants.length+1),city,country:location.country,lat,lng,revenue:rand(90000,180000),stock:{},stockCapacity:500});
+ addNews(type==='center'?'NOWE CENTRUM LOGISTYCZNE':'NOWA RESTAURACJA',c.name+' buduje '+(type==='center'?'centrum':'restaurację')+' w '+city+' ('+location.country+').');
+ save();notify('Obiekt dodany do '+c.name+'.');render();
+}
+function initStoreMap(){
+ const el=$('#store-map');if(!el||typeof L==='undefined')return;
+ if(storeMap){storeMap.invalidateSize({pan:false});refreshStoreMarkers();return;}
+ storeMap=L.map(el,{worldCopyJump:true,zoomAnimation:false,fadeAnimation:false,markerZoomAnimation:false}).setView([52.1,19.4],6);
+ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,updateWhenIdle:true,keepBuffer:4,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(storeMap);
+ storeMarkers=L.layerGroup().addTo(storeMap);
+ storeMap.on('click',e=>buildAtMap(e.latlng.lat,e.latlng.lng));
+ refreshStoreMarkers();
+ requestAnimationFrame(()=>storeMap&&storeMap.invalidateSize({pan:false}));
+}
+function refreshStoreMarkers(){
+ if(!storeMap||!storeMarkers)return;
+ storeMarkers.clearLayers();
+ for(const c of all()){
+  for(const r of c.restaurants||[]){if(!Number.isFinite(r.lat)||!Number.isFinite(r.lng))continue;L.circleMarker([r.lat,r.lng],{radius:7,color:'#22c55e',weight:2,fillColor:'#22c55e',fillOpacity:.85}).bindPopup('<b>'+r.name+'</b><br>Restauracja · '+c.name+'<br>'+r.city+', '+r.country).addTo(storeMarkers);}
+  for(const h of c.logisticsCenters||[]){if(!Number.isFinite(h.lat)||!Number.isFinite(h.lng))continue;L.circleMarker([h.lat,h.lng],{radius:9,color:'#38bdf8',weight:3,fillColor:'#38bdf8',fillOpacity:.9}).bindPopup('<b>'+h.name+'</b><br>Centrum logistyczne · '+c.name+'<br>'+h.city+', '+h.country).addTo(storeMarkers);}
+ }
 }
 function storesPage(){
  const companies=all();companies.forEach(setupSupply);
@@ -392,11 +433,11 @@ function render(){
   if(!state.tab)state.tab='overview';
   const worth=state.cash+groupValue();
   $('#net-worth').textContent=money(worth);$('#cash').textContent=money(state.cash);$('#revenue').textContent=money(groupRevenue());$('#company-count').textContent=controlled().length;$('#market-count').textContent=all().filter(c=>c.owned<100).length;$('#sim-date').textContent='ROK '+state.year+' • Q'+state.quarter;
-  const titles={overview:'Przegląd imperium',map:'Przegląd imperium',stores:'Restauracje i logistyka',market:'Rynek spółek',holdings:'Grupa kapitałowa',products:'Portfolio produktów',wallstreet:'Wall Street — portfel',bank:'Bank i finansowanie',research:'Badania i rozwój',strategy:'Strategia',operations:'Operacje',talent:'Talenty',logistics:'Logistyka',contracts:'Kontrakty',marketing:'Marketing',risk:'Zarządzanie ryzykiem',global:'Ekspansja globalna',innovation:'Innowacje',achievements:'Osiągnięcia'};
-  const views={overview,stores:storesPage,market,holdings,products:portfolio,wallstreet,bank,research,strategy:()=>upgradePage('strategy'),operations:()=>upgradePage('operations'),talent:()=>upgradePage('talent'),logistics:()=>upgradePage('logistics'),contracts:()=>upgradePage('contracts'),marketing:()=>upgradePage('marketing'),risk:()=>upgradePage('risk'),global:()=>upgradePage('global'),innovation:()=>upgradePage('innovation'),achievements:()=>upgradePage('achievements')};
+  const titles={overview:'Przegląd imperium',map:'Mapa budowy',stores:'Restauracje i logistyka',market:'Rynek spółek',holdings:'Grupa kapitałowa',products:'Portfolio produktów',wallstreet:'Wall Street — portfel',bank:'Bank i finansowanie',research:'Badania i rozwój',strategy:'Strategia',operations:'Operacje',talent:'Talenty',logistics:'Logistyka',contracts:'Kontrakty',marketing:'Marketing',risk:'Zarządzanie ryzykiem',global:'Ekspansja globalna',innovation:'Innowacje',achievements:'Osiągnięcia'};
+  const views={overview,map:mapPage,stores:storesPage,market,holdings,products:portfolio,wallstreet,bank,research,strategy:()=>upgradePage('strategy'),operations:()=>upgradePage('operations'),talent:()=>upgradePage('talent'),logistics:()=>upgradePage('logistics'),contracts:()=>upgradePage('contracts'),marketing:()=>upgradePage('marketing'),risk:()=>upgradePage('risk'),global:()=>upgradePage('global'),innovation:()=>upgradePage('innovation'),achievements:()=>upgradePage('achievements')};
   const view=views[state.tab]||overview;
   $('#page-title').textContent=titles[state.tab]||'Przegląd imperium';
-  if(storeMap){storeMap.remove();storeMap=null;storeMarkers=null;}$('#view').innerHTML=view();
+  if(state.tab==='map'&&$('#store-map')){refreshStoreMarkers();}else{if(storeMap){storeMap.remove();storeMap=null;storeMarkers=null;}$('#view').innerHTML=view();if(state.tab==='map')initStoreMap();}
   document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.tab===state.tab));
  } catch(err) {
   console.error('Błąd renderowania zakładki:',err);
@@ -417,6 +458,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button');
  if(!b)return;
  if(b.dataset.selectStore){state.selectedStoreType=b.dataset.selectStore;render();return;}
+ if(b.dataset.mapType){state.mapBuildType=b.dataset.mapType;const el=$('#store-map');if(el){const center=storeMap&&storeMap.getCenter(),zoom=storeMap&&storeMap.getZoom();$('#view').innerHTML=mapPage();if(storeMap){storeMap.remove();storeMap=null;storeMarkers=null;}initStoreMap();if(center&&storeMap)storeMap.setView(center,zoom);}return;}
  if(b.dataset.buildRestaurant){buildRestaurantFor(all().find(c=>c.id===+b.dataset.buildRestaurant));return;}
  if(b.dataset.buildCenter){buildLogisticsFor(all().find(c=>c.id===+b.dataset.buildCenter));return;}
  if(b.dataset.buyFactory){buyFactoryFor(all().find(c=>c.id===+b.dataset.buyFactory));return;}
@@ -438,6 +480,7 @@ document.addEventListener('click',e=>{
  if(b.hasAttribute('data-repay'))repayLoan();
  if(b.hasAttribute('data-research'))investResearch();
 },true);
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='map-company'){state.mapCompanyId=+e.target.value;}});
 $('#save').addEventListener('click',save);
 if(!load()){seed();log('NVIDIA rozpoczyna budowę imperium. Wall Street otwiera sesję.');}
 if(!state.chart.length)state.chart=[{value:state.cash,market:state.marketIndex}];
