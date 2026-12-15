@@ -170,12 +170,12 @@ function render(){
  try {
   if(!state.tab)state.tab='overview';
   const worth=state.cash+groupValue();
-  $('#net-worth').textContent=money(worth);$('#cash').textContent=money(state.cash);$('#revenue').textContent=money(groupRevenue());$('#company-count').textContent=controlled().length;$('#market-count').textContent=all().filter(c=>c.owned<100).length;$('#sim-date').textContent='ROK '+state.year+' • Q'+state.quarter;
+  $('#net-worth').textContent=money(worth);$('#cash').textContent=money(state.cash);$('#revenue').textContent=money(groupRevenue()+storeRevenue());$('#company-count').textContent=controlled().length;$('#market-count').textContent=all().filter(c=>c.owned<100).length;$('#sim-date').textContent='ROK '+state.year+' • Q'+state.quarter;
   const titles={overview:'Przegląd imperium',map:'Mapa budowy sklepów',stores:'Sieć sklepów',market:'Rynek spółek',holdings:'Grupa kapitałowa',products:'Portfolio produktów',wallstreet:'Wall Street — portfel',bank:'Bank i finansowanie',research:'Badania i rozwój',strategy:'Strategia',operations:'Operacje',talent:'Talenty',logistics:'Logistyka',contracts:'Kontrakty',marketing:'Marketing',risk:'Zarządzanie ryzykiem',global:'Ekspansja globalna',innovation:'Innowacje',achievements:'Osiągnięcia'};
   const views={overview,map:mapPage,stores:storesPage,market,holdings,products:portfolio,wallstreet,bank,research,strategy:()=>upgradePage('strategy'),operations:()=>upgradePage('operations'),talent:()=>upgradePage('talent'),logistics:()=>upgradePage('logistics'),contracts:()=>upgradePage('contracts'),marketing:()=>upgradePage('marketing'),risk:()=>upgradePage('risk'),global:()=>upgradePage('global'),innovation:()=>upgradePage('innovation'),achievements:()=>upgradePage('achievements')};
   const view=views[state.tab]||overview;
   $('#page-title').textContent=titles[state.tab]||'Przegląd imperium';
-  $('#view').innerHTML=view();
+  if(state.tab==='map' && $('#store-map')){refreshStoreMarkers();}else{$('#view').innerHTML=view();if(state.tab==='map')setTimeout(initStoreMap,100);}
   document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.tab===state.tab));
  } catch(err) {
   console.error('Błąd renderowania zakładki:',err);
@@ -195,6 +195,8 @@ document.addEventListener('click',e=>{
  }
  const b=e.target.closest('button');
  if(!b)return;
+ if(b.dataset.selectStore){state.selectedStoreType=b.dataset.selectStore;render();return;}
+ if(b.dataset.storeFocus){focusStore(+b.dataset.storeFocus);return;}
  if(b.dataset.upgrade)buyUpgrade(b.dataset.upgrade);
  if(b.dataset.goto){state.tab=b.dataset.goto;render();}
  if(b.dataset.buy)buyShares(+b.dataset.buy,+b.dataset.pct);
