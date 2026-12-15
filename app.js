@@ -194,6 +194,14 @@ function makeCompany(name,sector,parent=null){
 function seed(){
   // Czysty start: holding ma kapitał, ale nie posiada jeszcze żadnych firm ani lokali.
   state.companies=[];state.stores=[];state.ownedProducts=[];state.upgrades=[];state.cash=STARTING_CASH;
+}
+function generateCompany(){
+ if(all().length>=250)return;
+ let c;
+ const availableReal=realMarketCompanies.filter(item=>!all().some(company=>company.ticker===item.ticker));
+ if(availableReal.length&&Math.random()<.32){
+  const item=pick(availableReal);c=makeCompany(item.name,item.sector);c.source='real';c.ticker=item.ticker;
+  addNews('NOWA SPÓŁKA: '+item.name,'Prawdziwa spółka giełdowa ('+item.ticker+') dodana do symulacji. Jej cena i wyniki w grze są fikcyjne, nie są notowaniami na żywo.');
  }else{
   let name,attempts=0;do{name=pick(prefixes)+' '+pick(suffixes)+(attempts++>0?' '+rand(2,999):'');}while(all().some(company=>company.name===name));
   c=makeCompany(name,pick(sectors));c.source='fictional';c.ticker='SIM'+String(c.id).padStart(4,'0');
