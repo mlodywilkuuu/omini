@@ -458,7 +458,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button');
  if(!b)return;
  if(b.dataset.selectStore){state.selectedStoreType=b.dataset.selectStore;render();return;}
- if(b.dataset.mapType){state.mapBuildType=b.dataset.mapType;const el=$('#store-map');if(el){const center=storeMap&&storeMap.getCenter(),zoom=storeMap&&storeMap.getZoom();$('#view').innerHTML=mapPage();if(storeMap){storeMap.remove();storeMap=null;storeMarkers=null;}initStoreMap();if(center&&storeMap)storeMap.setView(center,zoom);}return;}
+ if(b.dataset.mapType){state.mapBuildType=b.dataset.mapType;document.querySelectorAll('[data-map-type]').forEach(x=>x.classList.toggle('selected',x.dataset.mapType===state.mapBuildType));const help=$('.map-help');if(help)help.innerHTML='Tryb budowy: <strong>'+(state.mapBuildType==='center'?'Centrum logistyczne':'Restauracja')+'</strong> · kliknij mapę, aby wybrać dokładną lokalizację.';return;}
  if(b.dataset.buildRestaurant){buildRestaurantFor(all().find(c=>c.id===+b.dataset.buildRestaurant));return;}
  if(b.dataset.buildCenter){buildLogisticsFor(all().find(c=>c.id===+b.dataset.buildCenter));return;}
  if(b.dataset.buyFactory){buyFactoryFor(all().find(c=>c.id===+b.dataset.buyFactory));return;}
