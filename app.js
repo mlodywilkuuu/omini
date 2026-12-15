@@ -195,6 +195,21 @@ function seed(){
   // Czysty start: holding ma kapitał, ale nie posiada jeszcze żadnych firm ani lokali.
   state.companies=[];state.stores=[];state.ownedProducts=[];state.upgrades=[];state.cash=STARTING_CASH;
 }
+function all(list=state.companies){return list.flatMap(c=>[c,...all(c.subs||[])]);}
+function ensureShareholders(c){
+ c.shareholders=Array.isArray(c.shareholders)?c.shareholders:[];
+ const remaining=Math.max(0,100-(c.owned||0));
+ if(!c.shareholders.length&&remaining>0)c.shareholders=[{name:'Northstar Capital',percent:remaining*.28},{name:'Global Index Fund',percent:remaining*.25},{name:'Pioneer Investments',percent:remaining*.22},{name:'Atlas Partners',percent:remaining*.15},{name:'Inwestorzy indywidualni',percent:remaining*.10}];
+ else if(c.shareholders.length){const total=c.shareholders.reduce((s,x)=>s+(Number(x.percent)||0),0);if(total>0&&Math.abs(total-remaining)>.05)c.shareholders.forEach(x=>x.percent=(Number(x.percent)||0)*remaining/total);}
+ c.products=(c.products||[]).map(p=>({...p,price:Number(p.price)||Math.max(1,Math.round((p.value||10000)/100000)),promo:Number(p.promo)||0}));
+}
+function controlled(){return all().filter(c=>c.owned>=50);}
+function groupRevenue(){return controlled().reduce((s,c)=>s+c.revenue,0);}
+function groupValue(){return controlled().reduce((s,c)=>s+c.value*c.owned/100,0);}
+function log(msg){state.history.unshift({msg,stamp:'R'+state.year+' Q'+state.quarter});state.history=state.history.slice(0,30);}
+function notify(msg){const t=$('#toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(notify.timer);notify.timer=setTimeout(()=>t.classList.add('hidden'),2800);}
+function flow(amount,label){state.cash+=amount;const el=document.createElement('div');el.className='money-pop '+(amount>=0?'plus':'minus');el.textContent=(amount>=0?'+':'−')+money(Math.abs(amount))+' · '+label;$('#money-fx').append(el);setTimeout(()=>el.remove(),1600);}
+function addNews(headline,detail){state.news.unshift({headline,detail,stamp:'R'+state.year+' Q'+state.quarter});state.news=state.news.slice(0,16);log(headline+' — '+detail);}
 function generateCompany(){
  if(all().length>=250)return;
  let c;
