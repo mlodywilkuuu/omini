@@ -19,14 +19,7 @@ function groupRevenue(){return controlled().reduce((s,c)=>s+c.revenue,0);}
 function groupValue(){return controlled().reduce((s,c)=>s+c.value*c.owned/100,0);}
 function log(msg){state.history.unshift({msg,stamp:'R'+state.year+' Q'+state.quarter});state.history=state.history.slice(0,30);}
 function notify(msg){const t=$('#toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(notify.timer);notify.timer=setTimeout(()=>t.classList.add('hidden'),2800);}
-function flow(amount,label){state.cash+=amount;const el=document.createElement('div');el.className='money-pop '+(amount>=0?'plus':'minus');el.textContent=(amount>=0?'+':'−')+money(Math.abs(amount))+' · '+label;$('#money-fx').append(el);setTimeout(()=>el.remove(),1600);}
-function addNews(headline,detail){state.news.unshift({headline,detail,stamp:'R'+state.year+' Q'+state.quarter});state.news=state.news.slice(0,16);log(headline+' — '+detail);}
-function generateCompany(){
- if(all().length>=70)return;
- let name;do{name=pick(prefixes)+' '+pick(suffixes);}while(all().some(c=>c.name===name));
- const c=makeCompany(name,pick(sectors));state.companies.push(c);
- addNews('NOWE IPO: '+name,'Spółka debiutuje na Wall Street. Cena startowa '+money(c.price)+' za akcję.');
-}
+function flow(amount,label){state.cash+=amount;}
 function quote(c){return c.price;}
 function buyShares(id,pct){
  const c=all().find(x=>x.id===id);if(!c||c.owned>=100)return;
@@ -46,6 +39,7 @@ function takeLoan(){const amount=25000000;if(state.loan>0){notify('Najpierw spł
 function repayLoan(){if(!state.loan){notify('Brak zadłużenia.');return;}const due=Math.round(state.loan*1.04);if(state.cash<due){notify('Za mało gotówki na spłatę kredytu.');return;}flow(-due,'spłata kredytu');state.loan=0;log('Spłacono kredyt bankowy.');render();}
 function tick(){
  state.tick++;
+ for(const store of (state.stores||[])){if(store.promoTicks>0){store.promoTicks--;if(store.promoTicks===0)store.promoDiscount=0;}}
  // Dynamiczny rynek: wyceny aktualizowane na każdym kroku, a IPO pojawia się regularnie.
  if(state.tick%3===0)generateCompany();
  let dividend=0,marketMove=0;
@@ -63,7 +57,9 @@ function tick(){
  }
  const operating=controlled().reduce((s,c)=>s+c.revenue*c.profitMargin*.10,0);
  runAutomaticLogistics();
- const retailGross=storeRevenue()/4;\n const retailNet=retailGross*(1-(state.stores||[]).reduce((s,x)=>s+(storeTypes[x.type]?.expense||.4),0)/Math.max(1,(state.stores||[]).length));\n const income=Math.round(dividend+operating+retailNet);
+ const retailGross=storeRevenue()/4;
+ const retailNet=retailGross*(1-(state.stores||[]).reduce((s,x)=>s+(storeTypes[x.type]?.expense||.4),0)/Math.max(1,(state.stores||[]).length));
+ const income=Math.round(dividend+operating+retailNet);
  if(income>0){flow(income,'dywidendy i zyski');state.lastIncome=income;}
  if(state.loan>0){const interest=Math.round(state.loan*.01);state.loan+=interest;if(state.cash>interest)flow(-interest,'odsetki bankowe');}
  state.marketIndex=Math.max(100,state.marketIndex*(1+marketMove/Math.max(1,all().length)*.28));
@@ -96,7 +92,9 @@ const storeTypes={
  flagship:{name:'Flagship store',cost:65000000,revenue:6200000,expense:.46,color:'#ffbf69',desc:'Reprezentacyjny salon w najlepszej lokalizacji.'}
 };
 let storeMap=null,storeMarkers=null;
-function storeRevenue(){return (state.stores||[]).reduce((s,x)=>s+x.revenue,0);}
+function effectiveStoreRevenue(x){return (x.revenue||0)*(x.priceMultiplier||1)*(1-(x.promoTicks>0?(x.promoDiscount||0):0));}
+function storeRevenue(){return (state.stores||[]).reduce((s,x)=>s+effectiveStoreRevenue(x),0);}
+function saveStoreOffer(id){const store=state.stores.find(x=>x.id===id);const panel=document.querySelector('[data-store-controls=\"'+id+'\"]');if(!store||!panel)return;const price=Number(panel.querySelector('[data-price]').value),discount=Number(panel.querySelector('[data-discount]').value),duration=Number(panel.querySelector('[data-duration]').value);if(!Number.isFinite(price)||price<50||price>250){notify('Cena musi wynosić od 50% do 250% ceny bazowej.');return;}if(!Number.isFinite(discount)||discount<0||discount>80){notify('Promocja musi wynosić od 0% do 80%.');return;}if(!Number.isInteger(duration)||duration<1||duration>40){notify('Czas promocji musi wynosić od 1 do 40 cykli.');return;}store.priceMultiplier=price/100;store.promoDiscount=discount/100;store.promoTicks=discount>0?duration:0;log('Zmieniono ceny i promocję w sklepie '+store.name+'.');notify('Zapisano ceny i promocję sklepu.');render();}
 function mapPage(){
  const count=(state.stores||[]).length;
  return '<div class="section-head"><div><h2>Mapa ekspansji — OpenStreetMap</h2><p>Wybierz format sklepu, a następnie kliknij dowolne miejsce na mapie, aby postawić placówkę.</p></div><span class="tag green">'+count+' SKLEPÓW</span></div>'+
@@ -107,14 +105,14 @@ function storesPage(){
  const stores=state.stores||[];
  return '<div class="section-head"><div><h2>Twoja sieć handlowa</h2><p>Zarządzaj placówkami, sprawdzaj przychody i rozwijaj zasięg marki.</p></div><button class="btn primary" data-goto="map">+ Zbuduj sklep na mapie</button></div>'+
  '<div class="market-strip"><div><small>LICZBA PLACÓWEK</small><strong>'+stores.length+'</strong></div><div><small>PRZYCHÓD / KWARTAŁ</small><strong>'+money(storeRevenue())+'</strong></div><div><small>ŚREDNI PRZYCHÓD SKLEPU</small><strong>'+money(stores.length?storeRevenue()/stores.length:0)+'</strong></div></div>'+
- (stores.length?'<div class="company-list">'+stores.map(s=>'<article class="company-card store-card"><div><div class="company-name">'+s.name+'</div><div class="company-meta">'+storeTypes[s.type].name+' · '+Number(s.lat).toFixed(3)+', '+Number(s.lng).toFixed(3)+'</div><span class="tag green">OTWARTY</span></div><div class="company-value">'+money(s.revenue)+'<div class="company-meta">przychód / kwartał</div></div><div class="company-actions"><span class="tiny muted">Koszty operacyjne: '+Math.round(storeTypes[s.type].expense*100)+'%</span><button class="btn" data-store-focus="'+s.id+'">Pokaż na mapie</button></div></article>').join('')+'</div>':'<div class="empty">Nie masz jeszcze żadnego sklepu. Otwórz mapę i postaw pierwszą placówkę.</div>');
+ (stores.length?'<div class="company-list">'+stores.map(s=>'<article class="company-card store-card"><div><div class="company-name">'+s.name+'</div><div class="company-meta">'+storeTypes[s.type].name+' · '+Number(s.lat).toFixed(3)+', '+Number(s.lng).toFixed(3)+'</div><span class="tag green">OTWARTY</span>'+(s.promoTicks>0?'<span class="tag">PROMOCJA −'+Math.round((s.promoDiscount||0)*100)+'% · '+s.promoTicks+' cykli</span>':'')+'</div><div class="company-value">'+money(effectiveStoreRevenue(s))+'<div class="company-meta">przychód / kwartał</div></div><div class="company-actions"><span class="tiny muted">Koszty operacyjne: '+Math.round(storeTypes[s.type].expense*100)+'%</span><button class="btn" data-store-focus="'+s.id+'">Pokaż na mapie</button></div><div class="store-controls" data-store-controls="'+s.id+'"><label>Cena (% ceny bazowej)<input class="input" type="number" min="50" max="250" step="5" data-price value="'+Math.round((s.priceMultiplier||1)*100)+'"></label><label>Promocja (%)<input class="input" type="number" min="0" max="80" step="5" data-discount value="'+Math.round((s.promoDiscount||0)*100)+'"></label><label>Czas promocji (cykle)<input class="input" type="number" min="1" max="40" data-duration value="'+Math.max(1,s.promoTicks||4)+'"></label><button class="btn primary" data-save-store-offer="'+s.id+'">Zapisz ofertę</button></div></article>').join('')+'</div>':'<div class="empty">Nie masz jeszcze żadnego sklepu. Otwórz mapę i postaw pierwszą placówkę.</div>');
 }
 function buildStore(lat,lng){
  const type=state.selectedStoreType,t=storeTypes[type];if(!t)return;
  if(state.cash<t.cost){notify('Za mało gotówki na budowę tego sklepu.');return;}
  const id=state.nextStoreId++;
  flow(-t.cost,'budowa: '+t.name);
- const store={id,type,name:t.name+' #'+id,lat,lng,revenue:t.revenue,inventory:{},openedAt:'R'+state.year+' Q'+state.quarter};
+ const store={id,type,name:t.name+' #'+id,lat,lng,revenue:t.revenue,priceMultiplier:1,promoDiscount:0,promoTicks:0,inventory:{},openedAt:'R'+state.year+' Q'+state.quarter};
  state.stores=state.stores||[];state.stores.push(store);
  log('Otwarto '+store.name+' na mapie.');
  addNews('NOWA PLACÓWKA',store.name+' rozpoczyna działalność. Prognozowany przychód: '+money(store.revenue)+' na kwartał.');
@@ -205,7 +203,7 @@ function render(){
  }
 }
 function save(){localStorage.setItem('nvidiaEmpireSave',JSON.stringify(state));notify('Gra zapisana lokalnie w tej przeglądarce.');}
-function load(){try{const s=JSON.parse(localStorage.getItem('nvidiaEmpireSave'));if(s&&s.companies){Object.assign(state,s);for(const c of all()){c.price=c.price||c.value/(c.shares||1e7);c.shares=c.shares||1e7;c.history=c.history||[];c.volatility=c.volatility||.14;c.subs=c.subs||[];}state.news=state.news||[];state.upgrades=state.upgrades||[];state.stores=state.stores||[];state.warehouses=state.warehouses||[];state.factories=state.factories||[];state.privateBrands=state.privateBrands||[];state.shipments=state.shipments||[];state.nextWarehouseId=state.nextWarehouseId||1;state.nextFactoryId=state.nextFactoryId||1;state.nextBrandId=state.nextBrandId||1;state.nextShipmentId=state.nextShipmentId||1;state.nextStoreId=state.nextStoreId||((state.stores.reduce((m,x)=>Math.max(m,x.id||0),0))+1);state.selectedStoreType=state.selectedStoreType||'convenience';state.chart=(state.chart||[]).map(x=>typeof x==='number'?{value:x,market:1000}:x);return true;}}catch(e){}return false;}
+function load(){try{const s=JSON.parse(localStorage.getItem('nvidiaEmpireSave'));if(s&&s.companies){Object.assign(state,s);for(const c of all()){c.price=c.price||c.value/(c.shares||1e7);c.shares=c.shares||1e7;c.history=c.history||[];c.volatility=c.volatility||.14;c.subs=c.subs||[];}state.news=state.news||[];state.upgrades=state.upgrades||[];state.stores=state.stores||[];for(const st of state.stores){st.priceMultiplier=st.priceMultiplier||1;st.promoDiscount=st.promoDiscount||0;st.promoTicks=st.promoTicks||0;}state.warehouses=state.warehouses||[];state.factories=state.factories||[];state.privateBrands=state.privateBrands||[];state.shipments=state.shipments||[];state.nextWarehouseId=state.nextWarehouseId||1;state.nextFactoryId=state.nextFactoryId||1;state.nextBrandId=state.nextBrandId||1;state.nextShipmentId=state.nextShipmentId||1;state.nextStoreId=state.nextStoreId||((state.stores.reduce((m,x)=>Math.max(m,x.id||0),0))+1);state.selectedStoreType=state.selectedStoreType||'convenience';state.chart=(state.chart||[]).map(x=>typeof x==='number'?{value:x,market:1000}:x);return true;}}catch(e){}return false;}
 // Nawigacja obsługiwana osobno, w fazie capture — kliknięcia w ikonę lub tekst też zmieniają widok.
 document.addEventListener('click',e=>{
  const tabButton=e.target.closest('[data-tab]');
@@ -225,6 +223,7 @@ document.addEventListener('click',e=>{
  if(b.hasAttribute('data-assign-store'))assignStore();
  if(b.hasAttribute('data-set-company-country'))setCompanyCountry();
  if(b.dataset.storeFocus){focusStore(+b.dataset.storeFocus);return;}
+ if(b.dataset.saveStoreOffer){saveStoreOffer(+b.dataset.saveStoreOffer);return;}
  if(b.dataset.upgrade)buyUpgrade(b.dataset.upgrade);
  if(b.dataset.goto){state.tab=b.dataset.goto;render();}
  if(b.dataset.buy)buyShares(+b.dataset.buy,+b.dataset.pct);
