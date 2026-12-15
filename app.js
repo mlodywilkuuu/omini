@@ -79,7 +79,7 @@ function buyFactoryFor(c){
  addNews('ZAKUP FABRYKI',c.name+' kupuje fabrykę w '+city[0]+'.');save();render();
 }
 function signFarmContract(c){
- setupSupply(c);const good=pick(farmGoods.filter(g=>!c.farmContracts.some(x=>x.good===g))||farmGoods);
+ setupSupply(c);
  const available=farmGoods.filter(g=>!c.farmContracts.some(x=>x.good===g));
  if(!available.length){notify('Masz już umowy na wszystkie kategorie surowców.');return;}
  const chosen=available.includes('Mięso wołowe')?'Mięso wołowe':pick(available),cost=350000;
@@ -246,7 +246,7 @@ function transferToGroup(company){
 }
 function buyout(id){const c=all().find(x=>x.id===id);if(c)buyShares(id,100-c.owned);}
 function sellShares(id,pct){const c=all().find(x=>x.id===id);if(!c||c.owned<=0)return;const amount=Math.min(pct,c.owned),proceeds=c.shares*amount/100*c.price*.975;c.owned-=amount;c.shareholders=c.shareholders||[];c.shareholders.push({name:'Inwestorzy giełdowi',percent:amount});flow(proceeds,'sprzedaż akcji');if(c.owned<50)c.public=true;log('Sprzedano '+amount.toFixed(1)+'% akcji '+c.name+'.');render();}
-function acquireProduct(id,pid){const c=all().find(x=>x.id===id),p=c?.products.find(x=>x.id===pid);if(!p||p.owner)return;const price=p.value*.9;if(price>state.cash){notify('Za mało gotówki.');return;}flow(-price,'zakup produktu');p.owner='NVIDIA';state.ownedProducts.push({...p,source:c.name});log('Przejęto produkt '+p.name+' od '+c.name+'.');render();}
+function acquireProduct(id,pid){const c=all().find(x=>x.id===id),p=c?.products.find(x=>x.id===pid);if(!p||p.owner)return;const price=p.value*.9;if(price>state.cash){notify('Za mało gotówki.');return;}flow(-price,'zakup produktu');p.owner='Twój holding';state.ownedProducts.push({...p,source:c.name});log('Przejęto produkt '+p.name+' od '+c.name+'.');render();}
 function addCompanyProduct(id){const c=all().find(x=>x.id===id);if(!c||c.owned<50){notify('Potrzebujesz 50% udziałów, aby zarządzać firmą.');return;}const name=prompt('Nazwa nowego produktu:');if(!name||!name.trim())return;const price=Number(prompt('Cena sprzedaży za sztukę (USD):','49'));if(!Number.isFinite(price)||price<=0){notify('Podaj prawidłową cenę.');return;}const p={id:state.nextId++,name:name.trim(),value:Math.max(1000,price*1000),price,promo:0,owner:null};c.products.push(p);addNews('NOWY PRODUKT',c.name+' wprowadza na rynek: '+p.name+'.');render();}
 function editCompanyProduct(cid,pid){const c=all().find(x=>x.id===cid),p=c?.products.find(x=>x.id===pid);if(!c||!p||c.owned<50)return;const price=Number(prompt('Nowa cena produktu (USD):',String(p.price||49)));if(!Number.isFinite(price)||price<=0)return;const promo=Number(prompt('Promocja w procentach (0–80):',String(p.promo||0)));if(!Number.isFinite(promo)||promo<0||promo>80){notify('Promocja musi wynosić 0–80%.');return;}p.price=price;p.promo=promo;log('Zmieniono cenę/promocję produktu '+p.name+'.');render();}
 function removeCompanyProduct(cid,pid){const c=all().find(x=>x.id===cid);if(!c||c.owned<50)return;const p=c.products.find(x=>x.id===pid);if(!p||!confirm('Usunąć produkt '+p.name+' z oferty '+c.name+'?'))return;c.products=c.products.filter(x=>x.id!==pid);log('Usunięto produkt '+p.name+' z '+c.name+'.');render();}
@@ -341,7 +341,7 @@ function buildAtMap(lat,lng){
  save();notify('Obiekt dodany do '+c.name+'.');render();
 }
 function initStoreMap(){
- const el=$('#store-map');if(!el||typeof L==='undefined')return;
+ const el=$('#store-map');if(!el)return;if(typeof L==='undefined'){el.innerHTML='<div class="empty">Nie udało się załadować biblioteki mapy. Sprawdź połączenie z internetem i odśwież stronę.</div>';return;}
  if(storeMap){storeMap.invalidateSize({pan:false});refreshStoreMarkers();return;}
  storeMap=L.map(el,{worldCopyJump:true,zoomAnimation:false,fadeAnimation:false,markerZoomAnimation:false}).setView([52.1,19.4],6);
  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,updateWhenIdle:true,keepBuffer:4,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(storeMap);
@@ -382,7 +382,7 @@ function buildStore(lat,lng){
  const id=state.nextStoreId++;
  flow(-t.cost,'budowa: '+t.name);
  const store={id,type,name:t.name+' #'+id,lat,lng,revenue:t.revenue,openedAt:'R'+state.year+' Q'+state.quarter};
- state.stores=[];state.stores.push(store);
+ state.stores=Array.isArray(state.stores)?state.stores:[];state.stores.push(store);
  log('Otwarto '+store.name+' na mapie.');
  addNews('NOWA PLACÓWKA',store.name+' rozpoczyna działalność. Prognozowany przychód: '+money(store.revenue)+' na kwartał.');
  notify('Sklep wybudowany! Dodano placówkę do sieci.');
