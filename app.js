@@ -45,6 +45,80 @@ const worldMarkets=[
 {country:'ZEA',cities:[['Dubaj',25.2048,55.2708],['Abu Zabi',24.4539,54.3773]]}];
 const globalCompanyNames=['McDonald’s Corporation','Yum! Brands','Restaurant Brands International','Domino’s Pizza','Starbucks Corporation','Chipotle Mexican Grill','The Coca-Cola Company','PepsiCo','Walmart','Costco Wholesale','Amazon','FedEx','United Parcel Service'];
 const techCatalog=[['Automatyzacja kuchni','Skraca koszty restauracji'],['AI do prognozowania popytu','Ogranicza straty i braki'],['Robot dostawczy','Zwiększa przepustowość dostaw'],['System chłodniczy nowej generacji','Obniża koszty energii'],['Platforma zamówień omnichannel','Zwiększa sprzedaż'],['Optymalizacja łańcucha dostaw','Poprawia marżę'],['Biometryczne płatności','Przyspiesza obsługę'],['Magazyny energii','Zmniejszają koszty energii']];
+const supplyRecipes=[{input:'Mięso wołowe',output:'Burgery',inputQty:100,outputQty:80,cost:4200},{input:'Ziemniaki',output:'Frytki',inputQty:100,outputQty:90,cost:900},{input:'Mąka',output:'Bułki',inputQty:100,outputQty:95,cost:650},{input:'Warzywa',output:'Zestawy warzywne',inputQty:100,outputQty:90,cost:1100}];
+const farmGoods=['Mięso wołowe','Ziemniaki','Mąka','Warzywa'];
+function setupSupply(c){
+ setupCompanyAssets(c);
+ c.factories=Array.isArray(c.factories)?c.factories:[];
+ c.farmContracts=Array.isArray(c.farmContracts)?c.farmContracts:[];
+ c.warehouse= c.warehouse&&typeof c.warehouse==='object'?c.warehouse:{};
+ c.supplyStats=c.supplyStats||{delivered:0,produced:0,shipped:0};
+ c.restaurants.forEach(r=>{r.stock=r.stock||{};r.stockCapacity=r.stockCapacity||500;});
+}
+function buildRestaurantFor(c){
+ setupSupply(c);const markets=companyMarkets(c);if(!markets.length){notify('Brak zdefiniowanego rynku działalności.');return;}
+ const market=markets[(c.restaurants.length+(c.expansionCursor||0))%markets.length],city=pick(market.cities),cost=650000;
+ if(state.cash<cost){notify('Za mało gotówki na restaurację (650 000 USD).');return;}
+ flow(-cost,'budowa restauracji');const id=state.nextId++;
+ c.restaurants.push({id,name:c.name+' Restaurant #'+(c.restaurants.length+1),city:city[0],country:market.country,lat:city[1],lng:city[2],revenue:rand(90000,180000),stock:{},stockCapacity:500});
+ addNews('NOWA RESTAURACJA',c.name+' buduje restaurację w '+city[0]+'.');save();render();
+}
+function buildLogisticsFor(c){
+ setupSupply(c);const markets=companyMarkets(c);if(!markets.length)return;
+ const market=markets[(c.logisticsCenters.length+(c.expansionCursor||0))%markets.length],city=pick(market.cities),cost=3200000;
+ if(state.cash<cost){notify('Za mało gotówki na centrum (3,2 mln USD).');return;}
+ flow(-cost,'budowa centrum logistycznego');c.logisticsCenters.push({id:state.nextId++,name:c.name+' Centrum logistyczne #'+(c.logisticsCenters.length+1),city:city[0],country:market.country,lat:city[1],lng:city[2],capacity:rand(5000,12000),stock:{}});
+ addNews('NOWE CENTRUM LOGISTYCZNE',c.name+' buduje centrum w '+city[0]+'.');save();render();
+}
+function buyFactoryFor(c){
+ setupSupply(c);const markets=companyMarkets(c);if(!markets.length)return;
+ const cost=8500000;if(state.cash<cost){notify('Zakup fabryki kosztuje 8,5 mln USD.');return;}
+ const market=markets[c.factories.length%markets.length],city=pick(market.cities);
+ flow(-cost,'zakup fabryki');c.factories.push({id:state.nextId++,name:c.name+' Fabryka #'+(c.factories.length+1),city:city[0],country:market.country,recipe:'Burgery',capacity:500,efficiency:1});
+ addNews('ZAKUP FABRYKI',c.name+' kupuje fabrykę w '+city[0]+'.');save();render();
+}
+function signFarmContract(c){
+ setupSupply(c);const good=pick(farmGoods.filter(g=>!c.farmContracts.some(x=>x.good===g))||farmGoods);
+ const available=farmGoods.filter(g=>!c.farmContracts.some(x=>x.good===g));
+ if(!available.length){notify('Masz już umowy na wszystkie kategorie surowców.');return;}
+ const chosen=pick(available),cost=350000;
+ if(state.cash<cost){notify('Zaliczka dla gospodarstwa wynosi 350 000 USD.');return;}
+ flow(-cost,'umowa z gospodarstwem');c.farmContracts.push({id:state.nextId++,supplier:['Gospodarstwo Zielone Pole','AgroPartner','FarmCo','Polska Grupa Rolna'][rand(0,3)],good:chosen,quantity:rand(180,320),price:chosen==='Mięso wołowe'?42:chosen==='Ziemniaki'?9:chosen==='Mąka'?6:11,active:true});
+ addNews('UMOWA Z DOSTAWCĄ',c.name+' podpisuje kontrakt na dostawy: '+chosen+'.');save();render();
+}
+function addStock(obj,key,qty){obj[key]=(obj[key]||0)+qty;}
+function supplyChainTick(c){
+ setupSupply(c);
+ if(state.tick%2!==0)return;
+ const hubs=c.logisticsCenters,restaurants=c.restaurants;
+ // Dostawcy rolni dowożą surowce do najbliższego magazynu albo bezpośrednio do fabryki.
+ for(const contract of c.farmContracts.filter(x=>x.active)){
+  const qty=contract.quantity;
+  const destination=hubs[0]||c.factories[0];
+  if(destination){addStock(destination.stock||(destination.stock={}),contract.good,qty);c.supplyStats.delivered+=qty;state.cash-=qty*contract.price;}
+ }
+ // Fabryka pobiera surowce z centrum lub umówionego dostawcy i wytwarza produkty.
+ for(const factory of c.factories){
+  const recipe=supplyRecipes.find(x=>x.output===factory.recipe)||supplyRecipes[0];
+  const source=hubs.find(h=>(h.stock?.[recipe.input]||0)>=recipe.inputQty)||factory;
+  const available=source.stock?.[recipe.input]||0;
+  if(available>=recipe.inputQty){source.stock[recipe.input]-=recipe.inputQty;addStock(c.warehouse,recipe.output,recipe.outputQty);c.supplyStats.produced+=recipe.outputQty;}
+ }
+ // Wyroby gotowe trafiają do magazynów regionalnych, a stamtąd do restauracji.
+ for(const hub of hubs){
+  for(const [good,qty] of Object.entries(c.warehouse)){if(qty>0){const send=Math.min(qty,Math.max(100,Math.floor(hub.capacity/20)));addStock(hub.stock||(hub.stock={}),good,send);c.warehouse[good]-=send;}}
+  for(const restaurant of restaurants.filter(r=>r.country===hub.country)){
+   for(const good of Object.keys(hub.stock||{})){const send=Math.min(hub.stock[good]||0,Math.max(20,Math.floor(restaurant.stockCapacity/10)));if(send>0){addStock(restaurant.stock,good,send);hub.stock[good]-=send;c.supplyStats.shipped+=send;}}
+  }
+ }
+ // Restauracje zużywają zapasy i generują sprzedaż automatycznie.
+ for(const restaurant of restaurants){
+  const burgers=restaurant.stock.Burgery||0,fries=restaurant.stock.Frytki||0,buns=restaurant.stock.Bułki||0;
+  const meals=Math.min(burgers||Infinity,fries||Infinity,buns||Infinity,80);
+  if(Number.isFinite(meals)&&meals>0){restaurant.stock.Burgery-=meals;restaurant.stock.Frytki-=meals;restaurant.stock.Bułki-=meals;restaurant.revenue+=meals*11;}
+  else restaurant.revenue+=rand(1200,4200);
+ }
+}
 function setupCompanyAssets(c){
  c.restaurants=Array.isArray(c.restaurants)?c.restaurants:[];c.logisticsCenters=Array.isArray(c.logisticsCenters)?c.logisticsCenters:[];
  c.investments=Array.isArray(c.investments)?c.investments:[];c.technologies=Array.isArray(c.technologies)?c.technologies:[];
@@ -137,6 +211,7 @@ function tick(){
  if(state.tick%3===0)generateCompany();
  if(state.tick%4===0)for(const company of all())expandCompany(company);
  if(state.tick%8===0)for(const company of all())developCompany(company);
+ for(const company of all())supplyChainTick(company);
  let dividend=0,marketMove=0;
  for(const c of all()){
   setupCompanyAssets(c);
@@ -194,15 +269,22 @@ function mapPage(){
  '<div id="store-map" class="store-map"></div><div class="map-foot"><span>Mapa © OpenStreetMap contributors</span><span>Przybliżaj i przesuwaj mapę, aby znaleźć najlepszą lokalizację.</span></div>';
 }
 function storesPage(){
- const companies=all(),restaurants=companies.flatMap(c=>(c.restaurants||[]).map(r=>({...r,company:c.name}))),centers=companies.flatMap(c=>(c.logisticsCenters||[]).map(x=>({...x,company:c.name}))),tech=companies.flatMap(c=>(c.technologies||[]).map(x=>({...x,company:c.name})));
- return '<div class="section-head"><div><h2>Globalna sieć restauracji</h2><p>Każda spółka giełdowa i córka rozwija sieć w kraju działalności. Firmy globalne inwestują na całym świecie.</p></div></div>'+
- '<div class="market-strip"><div><small>RESTAURACJE</small><strong>'+restaurants.length+'</strong></div><div><small>CENTRA LOGISTYCZNE</small><strong>'+centers.length+'</strong></div><div><small>TECHNOLOGIE</small><strong>'+tech.length+'</strong></div></div>'+
- '<div class="section-head"><div><h2>Restauracje</h2><p>Lokale są aktywami konkretnych spółek.</p></div></div>'+
- (restaurants.length?'<div class="company-list">'+restaurants.slice().reverse().map(r=>'<article class="company-card"><div><div class="company-name">'+r.name+'</div><div class="company-meta">'+r.company+' · '+r.city+', '+r.country+'</div></div><div class="company-value">'+money(r.revenue)+'<div class="company-meta">przychód / kwartał</div></div></article>').join('')+'</div>':'<div class="empty">Restauracje zaczną powstawać automatycznie w kolejnych kwartałach.</div>')+
- '<div class="section-head"><div><h2>Centra logistyczne</h2></div></div>'+
- (centers.length?'<div class="company-list">'+centers.slice().reverse().map(x=>'<article class="company-card"><div><div class="company-name">'+x.name+'</div><div class="company-meta">'+x.company+' · '+x.city+', '+x.country+'</div></div><div class="company-value">'+x.capacity+'<div class="company-meta">jednostek przepustowości</div></div></article>').join('')+'</div>':'<div class="empty">Centra logistyczne będą powstawać automatycznie.</div>')+
- '<div class="section-head"><div><h2>Technologie i inwestycje</h2></div></div>'+
- (tech.length?'<div class="company-list">'+tech.slice().reverse().map(t=>'<article class="company-card"><div><div class="company-name">'+t.name+' · poziom '+t.level+'</div><div class="company-meta">'+t.company+' · '+t.benefit+'</div></div></article>').join('')+'</div>':'<div class="empty">Spółki rozpoczną własne programy technologiczne.</div>');
+ const companies=all();companies.forEach(setupSupply);
+ const restaurants=companies.flatMap(c=>c.restaurants.map(r=>({...r,company:c.name}))),centers=companies.flatMap(c=>c.logisticsCenters.map(x=>({...x,company:c.name}))),factories=companies.flatMap(c=>c.factories.map(x=>({...x,company:c.name}))),contracts=companies.flatMap(c=>c.farmContracts.map(x=>({...x,company:c.name})));
+ const managed=controlled();
+ const companyOptions=managed.map(c=>'<option value="'+c.id+'">'+c.name+'</option>').join('');
+ const controls=managed.map(c=>'<article class="company-card"><div><div class="company-name">'+c.name+'</div><div class="company-meta">'+(c.owned>=99.99?'100% własności':c.owned.toFixed(1)+'% udziałów')+' · '+c.restaurants.length+' restauracji · '+c.logisticsCenters.length+' centrów · '+c.factories.length+' fabryk</div></div><div class="company-actions"><button class="btn" data-build-restaurant="'+c.id+'">+ Restauracja · 650 tys.</button><button class="btn" data-build-center="'+c.id+'">+ Centrum · 3,2 mln</button><button class="btn primary" data-buy-factory="'+c.id+'">Kup fabrykę · 8,5 mln</button><button class="btn" data-farm-contract="'+c.id+'">Umowa z rolnikiem</button></div></article>').join('');
+ const stockRows=companies.map(c=>{const stock=Object.entries(c.warehouse||{}).filter(x=>x[1]>0).map(([k,v])=>k+': '+Math.floor(v)).join(' · ')||'pusty';return '<article class="company-card"><div><div class="company-name">'+c.name+'</div><div class="company-meta">Magazyn centralny: '+stock+'</div><div class="company-meta">Łańcuch: '+c.supplyStats.delivered+' surowców → '+c.supplyStats.produced+' produktów → '+c.supplyStats.shipped+' dostaw</div></div></article>';}).join('');
+ return '<div class="section-head"><div><h2>Produkcja i łańcuch dostaw</h2><p>Rolnicy → fabryki → magazyn centralny → centra regionalne → restauracje. Dostawy i zużycie są automatyczne dla każdej spółki giełdowej i córki.</p></div></div>'+
+ '<div class="market-strip"><div><small>RESTAURACJE</small><strong>'+restaurants.length+'</strong></div><div><small>CENTRA LOGISTYCZNE</small><strong>'+centers.length+'</strong></div><div><small>FABRYKI</small><strong>'+factories.length+'</strong></div><div><small>UMOWY ROLNE</small><strong>'+contracts.length+'</strong></div></div>'+
+ '<div class="section-head"><div><h2>Rozbudowa kontrolowanych spółek</h2><p>Budujesz aktywa w spółkach, nad którymi masz kontrolę. Każda firma na giełdzie prowadzi też własną automatyczną działalność.</p></div></div>'+
+ (controls||'<div class="empty">Zdobądź kontrolę nad spółką, aby inwestować w jej aktywa.</div>')+
+ '<div class="section-head"><div><h2>Fabryki i kontrakty rolnicze</h2></div></div>'+
+ '<div class="company-list">'+(factories.map(f=>'<article class="company-card"><div><div class="company-name">'+f.name+'</div><div class="company-meta">'+f.company+' · '+f.city+', '+f.country+' · produkcja: '+f.recipe+'</div></div><div class="company-value">'+f.capacity+'<div class="company-meta">jednostek / cykl</div></div></article>').join('')||'<div class="empty">Nie ma jeszcze fabryk. Kup pierwszą w kontrolowanej spółce.</div>')+
+ contracts.map(x=>'<article class="company-card"><div><div class="company-name">'+x.supplier+'</div><div class="company-meta">'+x.company+' · '+x.good+' · '+x.quantity+' jednostek / dostawę</div></div><div class="company-value">'+money(x.price)+'<div class="company-meta">za jednostkę</div></div></article>').join('')+'</div>'+
+ '<div class="section-head"><div><h2>Stany magazynowe i przepływ</h2><p>Surowce i produkty są ewidencjonowane oddzielnie dla każdej spółki.</p></div></div><div class="company-list">'+stockRows+'</div>'+
+ '<div class="section-head"><div><h2>Restauracje i centra</h2></div></div><div class="company-list">'+restaurants.slice().reverse().map(r=>'<article class="company-card"><div><div class="company-name">'+r.name+'</div><div class="company-meta">'+r.company+' · '+r.city+', '+r.country+'</div></div><div class="company-value">'+money(r.revenue)+'</div></article>').join('')+
+ centers.map(x=>'<article class="company-card"><div><div class="company-name">'+x.name+'</div><div class="company-meta">'+x.company+' · '+x.city+', '+x.country+'</div></div><div class="company-value">'+x.capacity+'<div class="company-meta">pojemność</div></div></article>').join('')+'</div>';
 }
 function buildStore(lat,lng){
  const type=state.selectedStoreType,t=storeTypes[type];if(!t)return;
@@ -292,6 +374,10 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button');
  if(!b)return;
  if(b.dataset.selectStore){state.selectedStoreType=b.dataset.selectStore;render();return;}
+ if(b.dataset.buildRestaurant){buildRestaurantFor(all().find(c=>c.id===+b.dataset.buildRestaurant));return;}
+ if(b.dataset.buildCenter){buildLogisticsFor(all().find(c=>c.id===+b.dataset.buildCenter));return;}
+ if(b.dataset.buyFactory){buyFactoryFor(all().find(c=>c.id===+b.dataset.buyFactory));return;}
+ if(b.dataset.farmContract){signFarmContract(all().find(c=>c.id===+b.dataset.farmContract));return;}
  if(b.dataset.storeFocus){focusStore(+b.dataset.storeFocus);return;}
  if(b.dataset.upgrade)buyUpgrade(b.dataset.upgrade);
  if(b.dataset.goto){state.tab=b.dataset.goto;render();}
