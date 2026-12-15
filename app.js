@@ -175,7 +175,7 @@ function render(){
   const views={overview,map:mapPage,stores:storesPage,market,holdings,products:portfolio,wallstreet,bank,research,strategy:()=>upgradePage('strategy'),operations:()=>upgradePage('operations'),talent:()=>upgradePage('talent'),logistics:()=>upgradePage('logistics'),contracts:()=>upgradePage('contracts'),marketing:()=>upgradePage('marketing'),risk:()=>upgradePage('risk'),global:()=>upgradePage('global'),innovation:()=>upgradePage('innovation'),achievements:()=>upgradePage('achievements')};
   const view=views[state.tab]||overview;
   $('#page-title').textContent=titles[state.tab]||'Przegląd imperium';
-  if(state.tab==='map' && $('#store-map')){refreshStoreMarkers();}else{$('#view').innerHTML=view();if(state.tab==='map')setTimeout(initStoreMap,100);}
+  if(state.tab==='map' && $('#store-map')){refreshStoreMarkers();}else{if(storeMap){storeMap.remove();storeMap=null;storeMarkers=null;}$('#view').innerHTML=view();if(state.tab==='map')setTimeout(initStoreMap,100);}
   document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.tab===state.tab));
  } catch(err) {
   console.error('Błąd renderowania zakładki:',err);
