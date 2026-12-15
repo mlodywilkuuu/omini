@@ -125,7 +125,28 @@ function render(){
 }
 function save(){localStorage.setItem('nvidiaEmpireSave',JSON.stringify(state));notify('Gra zapisana lokalnie w tej przeglądarce.');}
 function load(){try{const s=JSON.parse(localStorage.getItem('nvidiaEmpireSave'));if(s&&s.companies){Object.assign(state,s);for(const c of all()){c.price=c.price||c.value/(c.shares||1e7);c.shares=c.shares||1e7;c.history=c.history||[];c.volatility=c.volatility||.14;c.subs=c.subs||[];}state.news=state.news||[];state.upgrades=state.upgrades||[];state.chart=(state.chart||[]).map(x=>typeof x==='number'?{value:x,market:1000}:x);return true;}}catch(e){}return false;}
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tab){state.tab=b.dataset.tab;render();}if(b.dataset.upgrade)buyUpgrade(b.dataset.upgrade);if(b.dataset.goto){state.tab=b.dataset.goto;render();}if(b.dataset.buy)buyShares(+b.dataset.buy,+b.dataset.pct);if(b.dataset.buyout)buyout(+b.dataset.buyout);if(b.dataset.sell)sellShares(+b.dataset.sell,+b.dataset.pct);if(b.dataset.sub)createSubsidiary(+b.dataset.sub);if(b.dataset.product){const [c,p]=b.dataset.product.split(':').map(Number);acquireProduct(+c,+p);}if(b.hasAttribute('data-loan'))takeLoan();if(b.hasAttribute('data-repay'))repayLoan();if(b.hasAttribute('data-research'))investResearch();});
+// Nawigacja obsługiwana osobno, w fazie capture — kliknięcia w ikonę lub tekst też zmieniają widok.
+document.addEventListener('click',e=>{
+ const tabButton=e.target.closest('[data-tab]');
+ if(tabButton){
+  e.preventDefault();
+  const nextTab=tabButton.getAttribute('data-tab');
+  if(nextTab && nextTab!==state.tab){state.tab=nextTab;render();}
+  return;
+ }
+ const b=e.target.closest('button');
+ if(!b)return;
+ if(b.dataset.upgrade)buyUpgrade(b.dataset.upgrade);
+ if(b.dataset.goto){state.tab=b.dataset.goto;render();}
+ if(b.dataset.buy)buyShares(+b.dataset.buy,+b.dataset.pct);
+ if(b.dataset.buyout)buyout(+b.dataset.buyout);
+ if(b.dataset.sell)sellShares(+b.dataset.sell,+b.dataset.pct);
+ if(b.dataset.sub)createSubsidiary(+b.dataset.sub);
+ if(b.dataset.product){const [c,p]=b.dataset.product.split(':').map(Number);acquireProduct(+c,+p);}
+ if(b.hasAttribute('data-loan'))takeLoan();
+ if(b.hasAttribute('data-repay'))repayLoan();
+ if(b.hasAttribute('data-research'))investResearch();
+},true);
 $('#save').addEventListener('click',save);
 if(!load()){seed();log('NVIDIA rozpoczyna budowę imperium. Wall Street otwiera sesję.');}
 if(!state.chart.length)state.chart=[{value:state.cash,market:state.marketIndex}];
