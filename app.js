@@ -52,7 +52,7 @@ function setupSupply(c){
  c.factories=Array.isArray(c.factories)?c.factories:[];
  c.farmContracts=Array.isArray(c.farmContracts)?c.farmContracts:[];
  c.warehouse= c.warehouse&&typeof c.warehouse==='object'?c.warehouse:{};
- c.supplyStats=c.supplyStats||{delivered:0,produced:0,shipped:0};
+ c.supplyStats=c.supplyStats||{delivered:0,produced:0,shipped:0,interHub:0,crossBorder:0,transportCost:0};c.supplyStats.interHub=c.supplyStats.interHub||0;c.supplyStats.crossBorder=c.supplyStats.crossBorder||0;c.supplyStats.transportCost=c.supplyStats.transportCost||0;c.transitShipments=Array.isArray(c.transitShipments)?c.transitShipments:[];
  c.restaurants.forEach(r=>{r.stock=r.stock||{};r.stockCapacity=r.stockCapacity||500;});
 }
 function buildRestaurantFor(c){
@@ -115,9 +115,41 @@ function supplyChainTick(c){
   const available=source.stock?.[recipe.input]||0;
   if(available>=recipe.inputQty){source.stock[recipe.input]-=recipe.inputQty;addStock(c.warehouse,recipe.output,recipe.outputQty);c.supplyStats.produced+=recipe.outputQty;}
  }
- // Wyroby gotowe trafiają do magazynów regionalnych, a stamtąd do restauracji.
+ // Magazyn centralny zasila regionalne centrum o największym zapotrzebowaniu.
+ for(const [good,qty] of Object.entries(c.warehouse)){
+  if(qty<=0||!hubs.length)continue;
+  const target=hubs.slice().sort((a,b)=>{
+   const da=restaurants.filter(r=>r.country===a.country).length*100-(a.stock?.[good]||0);
+   const db=restaurants.filter(r=>r.country===b.country).length*100-(b.stock?.[good]||0);return db-da;
+  })[0];
+  const send=Math.min(qty,Math.max(100,Math.floor((target.capacity||1000)/20)));
+  addStock(target.stock||(target.stock={}),good,send);c.warehouse[good]-=send;
+ }
+ // Automatyczne przewozy pomiędzy centrami: także transgraniczne, z czasem dostawy i kosztem transportu.
+ const arrived=[];
+ c.transitShipments=c.transitShipments.filter(sh=>{
+  if(sh.arrivalTick<=state.tick){const dest=hubs.find(h=>h.id===sh.toId);if(dest){addStock(dest.stock||(dest.stock={}),sh.good,sh.quantity);c.supplyStats.interHub+=sh.quantity;if(sh.crossBorder)c.supplyStats.crossBorder+=sh.quantity;arrived.push(sh);}return false;}return true;
+ });
+ for(const dest of hubs){
+  const localRestaurants=restaurants.filter(r=>r.country===dest.country);
+  for(const good of ['Burgery','Frytki','Bułki','Zestawy warzywne']){
+   const targetStock=Math.max(150,localRestaurants.length*120),current=dest.stock?.[good]||0;
+   if(current>=targetStock)continue;
+   const source=hubs.filter(h=>h.id!==dest.id&&(h.stock?.[good]||0)>Math.max(150,restaurants.filter(r=>r.country===h.country).length*120))
+    .sort((a,b)=>(b.stock[good]-a.stock[good]));
+   const origin=source[0];if(!origin)continue;
+   const surplus=Math.max(0,(origin.stock[good]||0)-Math.max(150,restaurants.filter(r=>r.country===origin.country).length*120));
+   const quantity=Math.min(targetStock-current,surplus,Math.max(100,Math.floor((origin.capacity||1000)/30)));
+   if(quantity<=0)continue;
+   origin.stock[good]-=quantity;
+   const crossBorder=origin.country!==dest.country;
+   const transportCost=quantity*(crossBorder?1.8:.65);
+   c.supplyStats.transportCost+=transportCost;c.revenue-=transportCost;
+   c.transitShipments.push({id:state.nextId++,fromId:origin.id,toId:dest.id,fromCountry:origin.country,toCountry:dest.country,good,quantity,crossBorder,transportCost,departureTick:state.tick,arrivalTick:state.tick+(crossBorder?4:2)});
+  }
+ }
+ // Dostawy z centrum do restauracji w jego kraju; po przybyciu transportów między krajami zapasy są rozdzielane automatycznie.
  for(const hub of hubs){
-  for(const [good,qty] of Object.entries(c.warehouse)){if(qty>0){const send=Math.min(qty,Math.max(100,Math.floor(hub.capacity/20)));addStock(hub.stock||(hub.stock={}),good,send);c.warehouse[good]-=send;}}
   for(const restaurant of restaurants.filter(r=>r.country===hub.country)){
    for(const good of Object.keys(hub.stock||{})){const send=Math.min(hub.stock[good]||0,Math.max(20,Math.floor(restaurant.stockCapacity/10)));if(send>0){addStock(restaurant.stock,good,send);hub.stock[good]-=send;c.supplyStats.shipped+=send;}}
   }
@@ -285,7 +317,7 @@ function storesPage(){
  const managed=controlled();
  const companyOptions=managed.map(c=>'<option value="'+c.id+'">'+c.name+'</option>').join('');
  const controls=managed.map(c=>'<article class="company-card"><div><div class="company-name">'+c.name+'</div><div class="company-meta">'+(c.owned>=99.99?'100% własności':c.owned.toFixed(1)+'% udziałów')+' · '+c.restaurants.length+' restauracji · '+c.logisticsCenters.length+' centrów · '+c.factories.length+' fabryk</div></div><div class="company-actions"><button class="btn" data-build-restaurant="'+c.id+'">+ Restauracja · 650 tys.</button><button class="btn" data-build-center="'+c.id+'">+ Centrum · 3,2 mln</button><button class="btn primary" data-buy-factory="'+c.id+'">Kup fabrykę · 8,5 mln</button><button class="btn" data-farm-contract="'+c.id+'">Umowa z rolnikiem</button></div></article>').join('');
- const stockRows=companies.map(c=>{const stock=Object.entries(c.warehouse||{}).filter(x=>x[1]>0).map(([k,v])=>k+': '+Math.floor(v)).join(' · ')||'pusty';return '<article class="company-card"><div><div class="company-name">'+c.name+'</div><div class="company-meta">Magazyn centralny: '+stock+'</div><div class="company-meta">Łańcuch: '+c.supplyStats.delivered+' surowców → '+c.supplyStats.produced+' produktów → '+c.supplyStats.shipped+' dostaw</div></div></article>';}).join('');
+ const stockRows=companies.map(c=>{const stock=Object.entries(c.warehouse||{}).filter(x=>x[1]>0).map(([k,v])=>k+': '+Math.floor(v)).join(' · ')||'pusty';const pending=(c.transitShipments||[]).length;return '<article class="company-card"><div><div class="company-name">'+c.name+'</div><div class="company-meta">Magazyn centralny: '+stock+'</div><div class="company-meta">Łańcuch: '+c.supplyStats.delivered+' surowców → '+c.supplyStats.produced+' produktów → '+c.supplyStats.shipped+' dostaw</div><div class="company-meta">Między centrami: '+c.supplyStats.interHub+' szt. · międzynarodowo: '+c.supplyStats.crossBorder+' szt. · w drodze: '+pending+' transportów · koszt przewozu: '+money(c.supplyStats.transportCost)+'</div></div></article>';}).join('');
  return '<div class="section-head"><div><h2>Produkcja i łańcuch dostaw</h2><p>Rolnicy → fabryki → magazyn centralny → centra regionalne → restauracje. Dostawy i zużycie są automatyczne dla każdej spółki giełdowej i córki.</p></div></div>'+
  '<div class="market-strip"><div><small>RESTAURACJE</small><strong>'+restaurants.length+'</strong></div><div><small>CENTRA LOGISTYCZNE</small><strong>'+centers.length+'</strong></div><div><small>FABRYKI</small><strong>'+factories.length+'</strong></div><div><small>UMOWY ROLNE</small><strong>'+contracts.length+'</strong></div></div>'+
  '<div class="section-head"><div><h2>Rozbudowa kontrolowanych spółek</h2><p>Budujesz aktywa w spółkach, nad którymi masz kontrolę. Każda firma na giełdzie prowadzi też własną automatyczną działalność.</p></div></div>'+
