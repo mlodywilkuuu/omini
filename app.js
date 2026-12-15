@@ -26,7 +26,8 @@ const realMarketCompanies=[
 ];
 const products=['Platforma AI','Procesor nowej generacji','System chmurowy','Autonomiczny moduł','Pakiet analityczny','Układ graficzny','Robot przemysłowy','Silnik symulacyjny'];
 const upgradeCatalog=[["strategy","Strategia","Plan pięcioletni","25 mln","growth",0.15],["strategy","Strategia","Biuro fuzji i przejęć","40 mln","acquisition",0.02],["strategy","Strategia","Optymalizacja portfela","18 mln","margin",0.01],["strategy","Strategia","Zarządzanie holdingiem","32 mln","revenue",0.025],["strategy","Strategia","Rada nadzorcza","15 mln","dividend",0.003],["operations","Operacje","Fabryka półprzewodników","55 mln","revenue",0.05],["operations","Operacje","Automatyzacja produkcji","28 mln","margin",0.015],["operations","Operacje","Centrum jakości","16 mln","volatility",-0.01],["operations","Operacje","Chłodzenie centrów danych","22 mln","revenue",0.02],["operations","Operacje","Energooszczędne serwerownie","35 mln","margin",0.02],["talent","Talenty","Akademia inżynierów","20 mln","growth",0.12],["talent","Talenty","Program talentów AI","24 mln","growth",0.14],["talent","Talenty","Premie za innowacje","12 mln","revenue",0.02],["talent","Talenty","Międzynarodowa rekrutacja","30 mln","growth",0.16],["talent","Talenty","Zespół liderów","19 mln","margin",0.012],["logistics","Logistyka","Flota transportowa","18 mln","revenue",0.02],["logistics","Logistyka","Magazyny regionalne","26 mln","revenue",0.03],["logistics","Logistyka","Łańcuch dostaw AI","34 mln","margin",0.018],["logistics","Logistyka","Umowy surowcowe","21 mln","volatility",-0.012],["logistics","Logistyka","Centrum dystrybucji","29 mln","revenue",0.025],["contracts","Kontrakty","Kontrakty rządowe","45 mln","revenue",0.055],["contracts","Kontrakty","Umowy z hyperscalerami","50 mln","revenue",0.06],["contracts","Kontrakty","Licencje enterprise","23 mln","dividend",0.006],["contracts","Kontrakty","Partnerstwa OEM","27 mln","revenue",0.035],["contracts","Kontrakty","Długoterminowe SLA","17 mln","volatility",-0.015],["marketing","Marketing","Globalna kampania marki","22 mln","revenue",0.025],["marketing","Marketing","Konferencja technologiczna","14 mln","growth",0.08],["marketing","Marketing","Fundusz deweloperów","19 mln","revenue",0.03],["marketing","Marketing","Program partnerski","25 mln","margin",0.015],["marketing","Marketing","Centrum relacji inwestorskich","11 mln","volatility",-0.01],["risk","Ryzyko","Fundusz rezerwowy","30 mln","volatility",-0.025],["risk","Ryzyko","Audyt cyberbezpieczeństwa","18 mln","volatility",-0.02],["risk","Ryzyko","Ubezpieczenie aktywów","16 mln","volatility",-0.018],["risk","Ryzyko","Zespół compliance","13 mln","margin",0.01],["risk","Ryzyko","Testy odporności kryzysowej","20 mln","volatility",-0.02],["global","Ekspansja globalna","Kampus w Europie","38 mln","revenue",0.04],["global","Ekspansja globalna","Oddział w Azji","42 mln","revenue",0.045],["global","Ekspansja globalna","Centrum w Ameryce Płd.","31 mln","growth",0.12],["global","Ekspansja globalna","Sieć centrów danych","60 mln","revenue",0.065],["global","Ekspansja globalna","Globalne biuro sprzedaży","36 mln","margin",0.02],["innovation","Innowacje","Laboratorium chipów 2 nm","48 mln","growth",0.22],["innovation","Innowacje","Komputery kwantowe","65 mln","growth",0.25],["innovation","Innowacje","Robotyka nowej generacji","39 mln","revenue",0.04],["innovation","Innowacje","Platforma autonomiczna","44 mln","revenue",0.045],["innovation","Innowacje","Badania nad fotoniką","52 mln","growth",0.2],["achievements","Osiągnięcia","Certyfikat lidera rynku","10 mln","market",0.01],["achievements","Osiągnięcia","Nagroda innowacyjności","12 mln","growth",0.1],["achievements","Osiągnięcia","Klub bilionowej wyceny","75 mln","market",0.025],["achievements","Osiągnięcia","Fundacja edukacyjna","15 mln","revenue",0.015],["achievements","Osiągnięcia","Muzeum technologii","9 mln","brand",0.02]];
-const state={upgrades:[],cash:250000000,year:1,quarter:1,companies:[],history:[],ownedProducts:[],chart:[],lastIncome:0,tab:'overview',nextId:1,tick:0,loan:0,research:0,marketIndex:1000,news:[],stores:[],nextStoreId:1,selectedStoreType:'convenience'};
+const STARTING_CASH=163047669;
+ const state={upgrades:[],cash:STARTING_CASH,year:1,quarter:1,companies:[],history:[],ownedProducts:[],chart:[],lastIncome:0,tab:'overview',nextId:1,tick:0,loan:0,research:0,marketIndex:1000,news:[],stores:[],nextStoreId:1,selectedStoreType:'convenience'};
 const worldMarkets=[
 {country:'Polska',cities:[['Warszawa',52.2297,21.0122],['Kraków',50.0647,19.945],['Wrocław',51.1079,17.0385],['Gdańsk',54.352,18.6466],['Poznań',52.4064,16.9252],['Łódź',51.7592,19.456]]},
 {country:'Niemcy',cities:[['Berlin',52.52,13.405],['Hamburg',53.5511,9.9937],['Monachium',48.1351,11.582]]},
@@ -185,31 +186,8 @@ function makeCompany(name,sector,parent=null){
  return setupCompanyAssets({id:state.nextId++,name,sector,value,shares,price,owned:0,parent,subs:[],source:'fictional',ticker:null,shareholders:[{name:'Northstar Capital',percent:25},{name:'Global Index Fund',percent:22},{name:'Pioneer Investments',percent:18},{name:'Atlas Partners',percent:15},{name:'Inwestorzy indywidualni',percent:20}],products:Array.from({length:rand(1,3)},()=>({id:state.nextId++,name:pick(products),value:rand(1,12)*1e6,price:rand(20,120),promo:0,owner:null})),revenue:Math.round(value*(.08+Math.random()*.13)),growth:rand(2,16)/10,profitMargin:rand(10,36)/100,dividend:rand(1,7)/100,age:0,public:true,volatility:rand(7,24)/100,history:[]});
 }
 function seed(){
- state.companies=[makeCompany('Helios Semiconductor','Półprzewodniki'),makeCompany('AetherMind AI','AI i oprogramowanie'),makeCompany('Orbit Cloud','Chmura obliczeniowa'),makeCompany('Titan Robotics','Robotyka'),makeCompany('NovaGrid Energy','Energetyka'),makeCompany('PixelForge Studios','Gaming'),makeCompany('Vertex Security','Cyberbezpieczeństwo')];
- for(const item of realMarketCompanies.slice(0,7)){const c=makeCompany(item.name,item.sector);c.source='real';c.ticker=item.ticker;state.companies.push(c);}
-}
-function all(list=state.companies){return list.flatMap(c=>[c,...all(c.subs||[])]);}
-function ensureShareholders(c){
- c.shareholders=Array.isArray(c.shareholders)?c.shareholders:[];
- const remaining=Math.max(0,100-(c.owned||0));
- if(!c.shareholders.length&&remaining>0)c.shareholders=[{name:'Northstar Capital',percent:remaining*.28},{name:'Global Index Fund',percent:remaining*.25},{name:'Pioneer Investments',percent:remaining*.22},{name:'Atlas Partners',percent:remaining*.15},{name:'Inwestorzy indywidualni',percent:remaining*.10}];
- else if(c.shareholders.length){const total=c.shareholders.reduce((s,x)=>s+(Number(x.percent)||0),0);if(total>0&&Math.abs(total-remaining)>.05)c.shareholders.forEach(x=>x.percent=(Number(x.percent)||0)*remaining/total);}
- c.products=(c.products||[]).map(p=>({...p,price:Number(p.price)||Math.max(1,Math.round((p.value||10000)/100000)),promo:Number(p.promo)||0}));
-}
-function controlled(){return all().filter(c=>c.owned>=50);}
-function groupRevenue(){return controlled().reduce((s,c)=>s+c.revenue,0);}
-function groupValue(){return controlled().reduce((s,c)=>s+c.value*c.owned/100,0);}
-function log(msg){state.history.unshift({msg,stamp:'R'+state.year+' Q'+state.quarter});state.history=state.history.slice(0,30);}
-function notify(msg){const t=$('#toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(notify.timer);notify.timer=setTimeout(()=>t.classList.add('hidden'),2800);}
-function flow(amount,label){state.cash+=amount;const el=document.createElement('div');el.className='money-pop '+(amount>=0?'plus':'minus');el.textContent=(amount>=0?'+':'−')+money(Math.abs(amount))+' · '+label;$('#money-fx').append(el);setTimeout(()=>el.remove(),1600);}
-function addNews(headline,detail){state.news.unshift({headline,detail,stamp:'R'+state.year+' Q'+state.quarter});state.news=state.news.slice(0,16);log(headline+' — '+detail);}
-function generateCompany(){
- if(all().length>=250)return;
- let c;
- const availableReal=realMarketCompanies.filter(item=>!all().some(company=>company.ticker===item.ticker));
- if(availableReal.length&&Math.random()<.32){
-  const item=pick(availableReal);c=makeCompany(item.name,item.sector);c.source='real';c.ticker=item.ticker;
-  addNews('NOWA SPÓŁKA: '+item.name,'Prawdziwa spółka giełdowa ('+item.ticker+') dodana do symulacji. Jej cena i wyniki w grze są fikcyjne, nie są notowaniami na żywo.');
+  // Czysty start: holding ma kapitał, ale nie posiada jeszcze żadnych firm ani lokali.
+  state.companies=[];state.stores=[];state.ownedProducts=[];state.upgrades=[];state.cash=STARTING_CASH;
  }else{
   let name,attempts=0;do{name=pick(prefixes)+' '+pick(suffixes)+(attempts++>0?' '+rand(2,999):'');}while(all().some(company=>company.name===name));
   c=makeCompany(name,pick(sectors));c.source='fictional';c.ticker='SIM'+String(c.id).padStart(4,'0');
@@ -432,6 +410,14 @@ function render(){
  }
 }
 function save(){localStorage.setItem('nvidiaEmpireSave',JSON.stringify(state));notify('Gra zapisana lokalnie w tej przeglądarce.');}
+ function newGame(){
+  if(!confirm('Rozpocząć nową grę? Obecny zapis zostanie zastąpiony.'))return;
+  localStorage.removeItem('nvidiaEmpireSave');
+  Object.assign(state,{upgrades:[],cash:STARTING_CASH,year:1,quarter:1,companies:[],history:[],ownedProducts:[],chart:[],lastIncome:0,tab:'overview',nextId:1,tick:0,loan:0,research:0,marketIndex:1000,news:[],stores:[],nextStoreId:1,selectedStoreType:'convenience'});
+  if(storeMap){storeMap.remove();storeMap=null;storeMarkers=null;}
+  seed();log('Nowe imperium rozpoczyna działalność. Czysty holding dysponuje kapitałem '+money(STARTING_CASH)+'.');
+  state.chart=[{value:state.cash,market:state.marketIndex}];render();notify('Nowa gra rozpoczęta — czysty start!');
+ }
 function load(){try{const s=JSON.parse(localStorage.getItem('nvidiaEmpireSave'));if(s&&s.companies){Object.assign(state,s);for(const c of all()){c.price=c.price||c.value/(c.shares||1e7);c.shares=c.shares||1e7;c.history=c.history||[];c.volatility=c.volatility||.14;c.subs=c.subs||[];c.source=c.source||'fictional';ensureShareholders(c);}state.news=state.news||[];state.upgrades=state.upgrades||[];state.stores=[];state.nextStoreId=1;for(const c of all())setupCompanyAssets(c);state.chart=(state.chart||[]).map(x=>typeof x==='number'?{value:x,market:1000}:x);return true;}}catch(e){}return false;}
 // Nawigacja obsługiwana osobno, w fazie capture — kliknięcia w ikonę lub tekst też zmieniają widok.
 document.addEventListener('click',e=>{
@@ -469,6 +455,7 @@ document.addEventListener('click',e=>{
 },true);
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='map-company'){state.mapCompanyId=+e.target.value;}});
 $('#save').addEventListener('click',save);
+ $('#new-game').addEventListener('click',newGame);
 if(!load()){seed();log('NVIDIA rozpoczyna budowę imperium. Wall Street otwiera sesję.');}
 if(!state.chart.length)state.chart=[{value:state.cash,market:state.marketIndex}];
 render();setInterval(tick,2500); // symulacja działa stale — pauza została usunięta
