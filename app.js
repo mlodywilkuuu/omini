@@ -114,7 +114,9 @@ function tick(){
   if(c.parent){const parentCompany=all().find(x=>x.id===c.parent);if(parentCompany){const intercompany=Math.max(0,c.revenue*c.profitMargin*.12);parentCompany.revenue+=intercompany*.04;parentCompany.treasury=(parentCompany.treasury||0)+intercompany;}}
  }
  const operating=controlled().reduce((s,c)=>s+c.revenue*c.profitMargin*.10,0);
- const retailGross=storeRevenue()/4;\n const retailNet=retailGross*(1-(state.stores||[]).reduce((s,x)=>s+(storeTypes[x.type]?.expense||.4),0)/Math.max(1,(state.stores||[]).length));\n const income=Math.round(dividend+operating+retailNet);
+ const retailGross=storeRevenue()/4;
+ const retailNet=retailGross*(1-(state.stores||[]).reduce((s,x)=>s+(storeTypes[x.type]?.expense||.4),0)/Math.max(1,(state.stores||[]).length));
+ const income=Math.round(dividend+operating+retailNet);
  if(income>0){flow(income,'dywidendy i zyski');state.lastIncome=income;}
  if(state.loan>0){const interest=Math.round(state.loan*.01);state.loan+=interest;if(state.cash>interest)flow(-interest,'odsetki bankowe');}
  state.marketIndex=Math.max(100,state.marketIndex*(1+marketMove/Math.max(1,all().length)*.28));
