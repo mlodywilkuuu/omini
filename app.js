@@ -392,12 +392,16 @@ function storeRevenue(){return 0;}
 function mapPage(){
  const managed=controlled();if(!state.mapCompanyId&&managed.length)state.mapCompanyId=managed[0].id;
  const selected=managed.find(c=>c.id===+state.mapCompanyId)||managed[0];
- const type=state.mapBuildType||'restaurant';
- return '<div class="section-head"><div><h2>Mapa budowy — OpenStreetMap</h2><p>Wybierz spółkę (także córkę lub wnuczkę) i kliknij mapę, aby postawić restaurację lub centrum. Wszystkie istniejące obiekty grupy są widoczne na mapie.</p></div><span class="tag green">'+all().reduce((n,c)=>n+c.restaurants.length,0)+' RESTAURACJI · '+all().reduce((n,c)=>n+c.logisticsCenters.length,0)+' CENTRÓW</span></div>'+
- '<div class="map-toolbar"><label class="map-choice">Spółka<select id="map-company">'+managed.map(c=>'<option value="'+c.id+'" '+(selected&&selected.id===c.id?'selected':'')+'>'+c.name+'</option>').join('')+'</select></label>'+
+ const type=state.mapBuildType||'restaurant',companies=all();
+ const count=key=>companies.reduce((n,c)=>n+(Array.isArray(c[key])?c[key].length:0),0);
+ const names={restaurant:'Restauracja',center:'Centrum logistyczne',factory:'Fabryka',supermarket:'Supermarket',convenience:'Sklep osiedlowy'};
+ return '<div class="section-head"><div><h2>Mapa budowy — OpenStreetMap</h2><p>Wybierz kontrolowaną spółkę, typ obiektu i kliknij mapę. Możesz też zbudować obiekt od razu w mieście spółki.</p></div><span class="tag green">'+count('restaurants')+' RESTAURACJI · '+count('logisticsCenters')+' CENTRÓW · '+count('factories')+' FABRYK</span></div>'+
+ '<div class="map-toolbar"><label class="map-choice">Spółka<select id="map-company" '+(!managed.length?'disabled':'')+'>'+managed.map(c=>'<option value="'+c.id+'" '+(selected&&selected.id===c.id?'selected':'')+'>'+c.name+'</option>').join('')+'</select></label>'+
  '<div class="map-types"><button class="store-type '+(type==='restaurant'?'selected':'')+'" data-map-type="restaurant"><b>🍔 Restauracja</b><small>650 000 USD</small></button><button class="store-type '+(type==='center'?'selected':'')+'" data-map-type="center"><b>🚚 Centrum logistyczne</b><small>3 200 000 USD</small></button><button class="store-type '+(type==='factory'?'selected':'')+'" data-map-type="factory"><b>🏭 Fabryka</b><small>8 500 000 USD</small></button><button class="store-type '+(type==='supermarket'?'selected':'')+'" data-map-type="supermarket"><b>🛒 Supermarket</b><small>2 000 000 USD</small></button><button class="store-type '+(type==='convenience'?'selected':'')+'" data-map-type="convenience"><b>🏪 Sklep osiedlowy</b><small>450 000 USD</small></button></div>'+
- '<div class="map-help">Tryb budowy: <strong>'+(({restaurant:'Restauracja',center:'Centrum logistyczne',factory:'Fabryka',supermarket:'Supermarket',convenience:'Sklep osiedlowy'})[type]||'Restauracja')+'</strong> · kliknij mapę albo użyj przycisku budowy w najbliższym mieście spółki.</div><button class="btn primary" data-build-nearest '+(!selected?'disabled':'')+'>Zbuduj w mieście spółki</button></div>'+
- '<div id="store-map" class="store-map"></div><div class="map-foot"><span>Mapa © OpenStreetMap contributors</span><span>Znaczniki pokazują restauracje i centra wszystkich spółek.</span></div>';
+ '<div class="map-help">Wybrano: <strong>'+names[type]+'</strong> · koszt: <strong>'+({restaurant:'650 000',center:'3 200 000',factory:'8 500 000',supermarket:'2 000 000',convenience:'450 000'})[type]+' USD. Kliknij mapę lub przycisk poniżej.</div><button class="btn primary" data-build-nearest '+(!selected?'disabled':'')+'>Zbuduj '+names[type].toLowerCase()+' w mieście spółki</button></div>'+
+ (!managed.length?'<div class="empty">Nie masz jeszcze kontrolowanej spółki. Przejmij co najmniej 50% udziałów na giełdzie, aby budować.</div>':'')+
+ '<div id="store-map" class="store-map"></div><div class="map-foot"><span>Mapa © OpenStreetMap contributors</span><span>Znaczniki: restauracje, centra, fabryki i sklepy wszystkich spółek.</span></div>'+
+ '<div class="section-head"><div><h2>Fabryki w grupie</h2><p>Fabryki pojawią się tutaj po wybudowaniu; fioletowe znaczniki wskazują ich położenie na mapie.</p></div></div><div class="company-list">'+(companies.flatMap(c=>(c.factories||[]).map(f=>'<article class="company-card"><div><div class="company-name">'+f.name+'</div><div class="company-meta">'+c.name+' · '+(f.city||'lokalizacja nieznana')+', '+(f.country||'')+' · '+(f.brandProductName?'Marka własna: '+f.brandProductName:'Produkcja: '+(f.recipe||'standardowa'))+'</div></div><div class="company-value">'+(f.capacity||500)+'<div class="company-meta">jednostek / cykl</div></div></article>')).join('')||'<div class="empty">Nie ma jeszcze fabryk. Wybierz „Fabryka” powyżej, a następnie kliknij mapę lub „Zbuduj fabrykę w mieście spółki”.</div>')+'</div>';
 }
 function nearestMarket(lat,lng){
  let best=null,dist=Infinity;
@@ -405,7 +409,8 @@ function nearestMarket(lat,lng){
  return best;
 }
 function buildAtMap(lat,lng){
- const c=all().find(x=>x.id===+state.mapCompanyId),type=state.mapBuildType||'restaurant';
+ const c=all().find(x=>x.id===+state.mapCompanyId)||controlled()[0],type=state.mapBuildType||'restaurant';
+ if(c)state.mapCompanyId=c.id;
  if(!c||c.owned<50){notify('Najpierw wybierz kontrolowaną spółkę (minimum 50% udziałów).');return;}
  setupSupply(c);
  const markets=companyMarkets(c);
@@ -439,7 +444,7 @@ function initStoreMap(){
  storeMap=L.map(el,{worldCopyJump:true,zoomAnimation:false,fadeAnimation:false,markerZoomAnimation:false}).setView([52.1,19.4],6);
  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,updateWhenIdle:true,keepBuffer:4,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(storeMap);
  storeMarkers=L.layerGroup().addTo(storeMap);
- storeMap.on('click',e=>buildAtMap(e.latlng.lat,e.latlng.lng));
+ storeMap.on('click',e=>{const target=all().find(x=>x.id===+state.mapCompanyId)||controlled()[0];if(!target){notify('Najpierw przejmij co najmniej 50% udziałów w spółce na giełdzie.');return;}state.mapCompanyId=target.id;buildAtMap(e.latlng.lat,e.latlng.lng);});
  refreshStoreMarkers();
  requestAnimationFrame(()=>storeMap&&storeMap.invalidateSize({pan:false}));
 }
@@ -548,7 +553,7 @@ document.addEventListener('click',e=>{
  if(!b)return;
  if(b.dataset.selectStore){state.selectedStoreType=b.dataset.selectStore;render();return;}
  if(b.dataset.mapType){state.mapBuildType=b.dataset.mapType;document.querySelectorAll('[data-map-type]').forEach(x=>x.classList.toggle('selected',x.dataset.mapType===state.mapBuildType));const labels={restaurant:'Restauracja',center:'Centrum logistyczne',factory:'Fabryka',supermarket:'Supermarket',convenience:'Sklep osiedlowy'};const help=$('.map-help');if(help)help.innerHTML='Tryb budowy: <strong>'+labels[state.mapBuildType]+'</strong> · kliknij mapę, aby wybrać lokalizację.';return;}
- if(b.hasAttribute('data-build-nearest')){const c=all().find(x=>x.id===+state.mapCompanyId)||controlled()[0];if(!c){notify('Najpierw utwórz lub przejmij kontrolę nad spółką.');return;}const markets=companyMarkets(c);if(!markets.length){notify('Spółka nie ma aktywnego rynku.');return;}const city=markets[0].cities[0];state.mapCompanyId=c.id;buildAtMap(city[1],city[2]);return;}
+ if(b.hasAttribute('data-build-nearest')){const c=all().find(x=>x.id===+state.mapCompanyId)||controlled()[0];if(!c){notify('Najpierw przejmij co najmniej 50% udziałów w spółce na giełdzie.');return;}const markets=companyMarkets(c);if(!markets.length){notify('Spółka nie ma aktywnego rynku. Włącz Polskę lub inny kraj w działalności spółki.');return;}const city=markets[0].cities[0];state.mapCompanyId=c.id;buildAtMap(city[1],city[2]);return;}
  if(b.dataset.buildRestaurant){buildRestaurantFor(all().find(c=>c.id===+b.dataset.buildRestaurant));return;}
  if(b.dataset.gotoMap){state.tab='map';render();return;}
  if(b.dataset.buildCenter){buildLogisticsFor(all().find(c=>c.id===+b.dataset.buildCenter));return;}
