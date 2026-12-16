@@ -75,11 +75,27 @@ function buildLogisticsFor(c){
  addNews('NOWE CENTRUM LOGISTYCZNE',c.name+' buduje centrum w '+city[0]+'.');save();render();
 }
 function buyFactoryFor(c){
- setupSupply(c);const markets=companyMarkets(c);if(!markets.length)return;
+ if(!c||c.owned<50){notify('Potrzebujesz kontroli nad spółką.');return;}
+ setupSupply(c);const markets=companyMarkets(c);if(!markets.length){notify('Brak aktywnego rynku dla tej spółki.');return;}
  const cost=8500000;if(state.cash<cost){notify('Zakup fabryki kosztuje 8,5 mln USD.');return;}
- const market=markets[c.factories.length%markets.length],city=pick(market.cities);
- const recipe=supplyRecipes[c.factories.length%supplyRecipes.length];flow(-cost,'zakup fabryki');c.factories.push({id:state.nextId++,name:c.name+' Fabryka #'+(c.factories.length+1),city:city[0],country:market.country,recipe:recipe.output,capacity:500,efficiency:1});
- addNews('ZAKUP FABRYKI',c.name+' kupuje fabrykę w '+city[0]+'.');save();render();
+ let brandProduct=null,rawInput=null;
+ if((c.products||[]).length){
+  const choice=Number(prompt('Rodzaj fabryki:\\n1. Produkuj markę własną\\n2. Standardowa fabryka','1'));
+  if(choice!==1&&choice!==2){notify('Nieprawidłowy wybór.');return;}
+  if(choice===1){
+   const products=c.products,listing=products.map((p,i)=>(i+1)+'. '+p.name).join('\\n');
+   const n=Number(prompt('Wybierz produkt marki własnej:\\n'+listing,'1'));
+   if(!Number.isInteger(n)||n<1||n>products.length){notify('Wybierz produkt z listy.');return;}
+   brandProduct=products[n-1];
+   const inputNo=Number(prompt('Wybierz surowiec:\\n1. Mięso wołowe\\n2. Ziemniaki\\n3. Mąka\\n4. Warzywa','3'));
+   rawInput=farmGoods[inputNo-1];if(!rawInput){notify('Nieprawidłowy surowiec.');return;}
+  }
+ }
+ const market=markets[c.factories.length%markets.length],city=pick(market.cities),id=state.nextId++;
+ flow(-cost,'zakup fabryki');
+ if(brandProduct)c.factories.push({id,name:c.name+' Fabryka marki własnej: '+brandProduct.name,city:city[0],country:market.country,recipe:null,brandProductId:brandProduct.id,brandProductName:brandProduct.name,input:rawInput,inputQty:100,outputQty:80,capacity:500,efficiency:1,stock:{}});
+ else {const recipe=supplyRecipes[c.factories.length%supplyRecipes.length];c.factories.push({id,name:c.name+' Fabryka #'+(c.factories.length+1),city:city[0],country:market.country,recipe:recipe.output,capacity:500,efficiency:1,stock:{}});}
+ addNews('ZAKUP FABRYKI',c.name+' uruchamia '+(brandProduct?'fabrykę marki własnej '+brandProduct.name:'fabrykę standardową')+' w '+city[0]+'.');save();render();
 }
 function signFarmContract(c){
  setupSupply(c);
@@ -125,6 +141,11 @@ function supplyChainTick(c){
   const source=hubs.find(h=>(h.stock?.[input]||0)>=inputQty)||factory;
   const available=source.stock?.[input]||0;
   if(available>=inputQty){source.stock[input]-=inputQty;addStock(c.warehouse,output,outputQty);c.supplyStats.produced+=outputQty;}
+ }
+ // Produkty marek własnych trafiają do sprzedaży i generują przychód spółki.
+ for(const factory of c.factories.filter(x=>x.brandProductId)){
+  const key='MARKA: '+factory.brandProductName,stock=c.warehouse[key]||0;
+  if(stock>0){const product=c.products.find(p=>p.id===factory.brandProductId);if(product){const sold=Math.min(stock,Math.max(20,Math.floor(factory.capacity/10)));c.warehouse[key]-=sold;c.revenue+=sold*(Number(product.price)||49)*(1-(Number(product.promo)||0)/100);}}
  }
  // Magazyn centralny zasila regionalne centrum o największym zapotrzebowaniu.
  for(const [good,qty] of Object.entries(c.warehouse)){
