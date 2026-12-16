@@ -173,7 +173,7 @@ function supplyChainTick(c){
  }
 }
 function setupCompanyAssets(c){
- c.restaurants=Array.isArray(c.restaurants)?c.restaurants:[];c.logisticsCenters=Array.isArray(c.logisticsCenters)?c.logisticsCenters:[];
+ c.restaurants=Array.isArray(c.restaurants)?c.restaurants:[];c.logisticsCenters=Array.isArray(c.logisticsCenters)?c.logisticsCenters:[];c.stores=Array.isArray(c.stores)?c.stores:[];
  c.investments=Array.isArray(c.investments)?c.investments:[];c.technologies=Array.isArray(c.technologies)?c.technologies:[];
  if(!Array.isArray(c.operatingCountries)||!c.operatingCountries.length){c.globalOperations=globalCompanyNames.includes(c.name)||/global|international|worldwide/i.test(c.name);c.operatingCountries=c.globalOperations?worldMarkets.map(x=>x.country):['Polska'];}
  c.globalOperations=!!c.globalOperations;return c;
@@ -334,6 +334,7 @@ function tick(){
   const change=clamp(fundamental+sentiment+state.research*.0008,-.12,.14);
   c.price=Math.max(.08,c.price*(1+change));c.value=c.price*c.shares;
   c.revenue=Math.max(1000,c.revenue*(1+c.growth/100*.18+(Math.random()-.45)*.012));
+  c.revenue+=(c.stores||[]).reduce((sum,store)=>sum+(Number(store.revenue)||0),0);
   c.history=c.history||[];c.history.push(c.price);c.history=c.history.slice(-30);
   marketMove+=change;
   for(const p of c.products){if(!p.owner)p.value*=1.008;c.revenue+=Math.max(0,(p.price||49)*120*(1-(p.promo||0)/100));}
@@ -373,8 +374,8 @@ function mapPage(){
  const type=state.mapBuildType||'restaurant';
  return '<div class="section-head"><div><h2>Mapa budowy — OpenStreetMap</h2><p>Wybierz spółkę (także córkę lub wnuczkę) i kliknij mapę, aby postawić restaurację lub centrum. Wszystkie istniejące obiekty grupy są widoczne na mapie.</p></div><span class="tag green">'+all().reduce((n,c)=>n+c.restaurants.length,0)+' RESTAURACJI · '+all().reduce((n,c)=>n+c.logisticsCenters.length,0)+' CENTRÓW</span></div>'+
  '<div class="map-toolbar"><label class="map-choice">Spółka<select id="map-company">'+managed.map(c=>'<option value="'+c.id+'" '+(selected&&selected.id===c.id?'selected':'')+'>'+c.name+'</option>').join('')+'</select></label>'+
- '<div class="map-types"><button class="store-type '+(type==='restaurant'?'selected':'')+'" data-map-type="restaurant"><b>🍔 Restauracja</b><small>650 000 USD</small></button><button class="store-type '+(type==='center'?'selected':'')+'" data-map-type="center"><b>🚚 Centrum logistyczne</b><small>3 200 000 USD</small></button></div>'+
- '<div class="map-help">Tryb budowy: <strong>'+(type==='restaurant'?'Restauracja':'Centrum logistyczne')+'</strong> · kliknij mapę, aby wybrać dokładną lokalizację.</div></div>'+
+ '<div class="map-types"><button class="store-type '+(type==='restaurant'?'selected':'')+'" data-map-type="restaurant"><b>🍔 Restauracja</b><small>650 000 USD</small></button><button class="store-type '+(type==='center'?'selected':'')+'" data-map-type="center"><b>🚚 Centrum logistyczne</b><small>3 200 000 USD</small></button><button class="store-type '+(type==='factory'?'selected':'')+'" data-map-type="factory"><b>🏭 Fabryka</b><small>8 500 000 USD</small></button><button class="store-type '+(type==='supermarket'?'selected':'')+'" data-map-type="supermarket"><b>🛒 Supermarket</b><small>2 000 000 USD</small></button><button class="store-type '+(type==='convenience'?'selected':'')+'" data-map-type="convenience"><b>🏪 Sklep osiedlowy</b><small>450 000 USD</small></button></div>'+
+ '<div class="map-help">Tryb budowy: <strong>'+(({restaurant:'Restauracja',center:'Centrum logistyczne',factory:'Fabryka',supermarket:'Supermarket',convenience:'Sklep osiedlowy'})[type]||'Restauracja')+'</strong> · kliknij mapę, aby wybrać dokładną lokalizację.</div></div>'+
  '<div id="store-map" class="store-map"></div><div class="map-foot"><span>Mapa © OpenStreetMap contributors</span><span>Znaczniki pokazują restauracje i centra wszystkich spółek.</span></div>';
 }
 function nearestMarket(lat,lng){
@@ -385,16 +386,20 @@ function nearestMarket(lat,lng){
 function buildAtMap(lat,lng){
  const c=all().find(x=>x.id===+state.mapCompanyId),type=state.mapBuildType||'restaurant';
  if(!c||c.owned<50){notify('Wybierz kontrolowaną spółkę lub spółkę córkę.');return;}
+ setupSupply(c);
  const location=nearestMarket(lat,lng),markets=companyMarkets(c);
- if(!markets.some(m=>m.country===location.country)){notify('Ta spółka nie działa w kraju: '+location.country+'. Wybierz lokalizację w kraju jej działalności.');return;}
- const cost=type==='center'?3200000:650000;
- if(state.cash<cost){notify('Za mało gotówki na tę inwestycję.');return;}
- flow(-cost,type==='center'?'budowa centrum na mapie':'budowa restauracji na mapie');
- const id=state.nextId++,city=location.city;
- if(type==='center')c.logisticsCenters.push({id,name:c.name+' Centrum logistyczne #'+(c.logisticsCenters.length+1),city,country:location.country,lat,lng,capacity:rand(5000,12000),stock:{}});
- else c.restaurants.push({id,name:c.name+' Restaurant #'+(c.restaurants.length+1),city,country:location.country,lat,lng,revenue:rand(90000,180000),stock:{},stockCapacity:500});
- addNews(type==='center'?'NOWE CENTRUM LOGISTYCZNE':'NOWA RESTAURACJA',c.name+' buduje '+(type==='center'?'centrum':'restaurację')+' w '+city+' ('+location.country+').');
- save();notify('Obiekt dodany do '+c.name+'.');render();
+ if(!location||!markets.some(m=>m.country===location.country)){notify('Ta spółka nie działa w tym kraju. Wybierz lokalizację na obsługiwanym rynku.');return;}
+ const catalog={restaurant:{cost:650000,label:'restaurację',headline:'NOWA RESTAURACJA'},center:{cost:3200000,label:'centrum logistyczne',headline:'NOWE CENTRUM LOGISTYCZNE'},factory:{cost:8500000,label:'fabrykę',headline:'NOWA FABRYKA'},supermarket:{cost:2000000,label:'supermarket',headline:'NOWY SUPERMARKET'},convenience:{cost:450000,label:'sklep osiedlowy',headline:'NOWY SKLEP'}};
+ const item=catalog[type];if(!item){notify('Wybierz typ budynku z listy.');return;}
+ if(state.cash<item.cost){notify('Za mało gotówki. Koszt budowy: '+money(item.cost)+'.');return;}
+ flow(-item.cost,'budowa: '+item.label);
+ const id=state.nextId++,city=location.city,base={id,city,country:location.country,lat,lng};
+ if(type==='center')c.logisticsCenters.push({...base,name:c.name+' Centrum logistyczne #'+(c.logisticsCenters.length+1),capacity:rand(5000,12000),stock:{}});
+ else if(type==='factory'){const recipe=supplyRecipes[c.factories.length%supplyRecipes.length];c.factories.push({...base,name:c.name+' Fabryka #'+(c.factories.length+1),recipe:recipe.output,capacity:500,efficiency:1});}
+ else if(type==='restaurant')c.restaurants.push({...base,name:c.name+' Restaurant #'+(c.restaurants.length+1),revenue:rand(90000,180000),stock:{},stockCapacity:500});
+ else c.stores.push({...base,type,name:c.name+(type==='supermarket'?' Supermarket #':' Sklep osiedlowy #')+(c.stores.length+1),revenue:type==='supermarket'?rand(150000,260000):rand(45000,90000)});
+ addNews(item.headline,c.name+' buduje '+item.label+' w '+city+' ('+location.country+').');
+ save();notify('Wybudowano: '+item.label+'.');render();
 }
 function initStoreMap(){
  const el=$('#store-map');if(!el)return;if(typeof L==='undefined'){el.innerHTML='<div class="empty">Nie udało się załadować biblioteki mapy. Sprawdź połączenie z internetem i odśwież stronę.</div>';return;}
@@ -412,6 +417,8 @@ function refreshStoreMarkers(){
  for(const c of all()){
   for(const r of c.restaurants||[]){if(!Number.isFinite(r.lat)||!Number.isFinite(r.lng))continue;L.circleMarker([r.lat,r.lng],{radius:7,color:'#22c55e',weight:2,fillColor:'#22c55e',fillOpacity:.85}).bindPopup('<b>'+r.name+'</b><br>Restauracja · '+c.name+'<br>'+r.city+', '+r.country).addTo(storeMarkers);}
   for(const h of c.logisticsCenters||[]){if(!Number.isFinite(h.lat)||!Number.isFinite(h.lng))continue;L.circleMarker([h.lat,h.lng],{radius:9,color:'#38bdf8',weight:3,fillColor:'#38bdf8',fillOpacity:.9}).bindPopup('<b>'+h.name+'</b><br>Centrum logistyczne · '+c.name+'<br>'+h.city+', '+h.country).addTo(storeMarkers);}
+  for(const f of c.factories||[]){if(!Number.isFinite(f.lat)||!Number.isFinite(f.lng))continue;L.circleMarker([f.lat,f.lng],{radius:10,color:'#a78bfa',weight:3,fillColor:'#8b5cf6',fillOpacity:.9}).bindPopup('<b>'+f.name+'</b><br>Fabryka · '+c.name+'<br>'+f.city+', '+f.country).addTo(storeMarkers);}
+  for(const x of c.stores||[]){if(!Number.isFinite(x.lat)||!Number.isFinite(x.lng))continue;const color=x.type==='supermarket'?'#f59e0b':'#fb923c';L.circleMarker([x.lat,x.lng],{radius:8,color,weight:3,fillColor:color,fillOpacity:.9}).bindPopup('<b>'+x.name+'</b><br>'+(x.type==='supermarket'?'Supermarket':'Sklep osiedlowy')+' · '+c.name+'<br>'+x.city+', '+x.country).addTo(storeMarkers);}
  }
 }
 function storesPage(){
