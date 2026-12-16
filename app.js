@@ -283,11 +283,10 @@ function openShareholders(id){
  modal.querySelector('.share-modal').innerHTML='<button class="modal-close" data-close-share aria-label="Zamknij">×</button><div class="modal-kicker">AKCJONARIAT · '+(c.ticker||('SIM'+c.id))+'</div><h2>'+c.name+'</h2><p class="muted">Wycena spółki: '+money(c.value)+' · Cena akcji: '+money(c.price)+'</p><div class="share-status"><span>Twój udział</span><b>'+held.toFixed(2)+'%</b><span>'+(full?'100% · PEŁNE PRZEJĘCIE':control?'WIĘKSZOŚĆ · KONTROLA NAD ZARZĄDEM':'Mniejszościowy udział')+'</span></div><div class="shareholder-list">'+rows+'</div><div class="share-buy"><b>Odkup udziały od pozostałych akcjonariuszy</b><div><button class="btn" data-share-buy="'+c.id+'" data-pct="1">Kup 1%</button><button class="btn" data-share-buy="'+c.id+'" data-pct="5">Kup 5%</button><button class="btn primary" data-share-buy="'+c.id+'" data-pct="10">Kup 10%</button><button class="btn" data-share-buy="'+c.id+'" data-pct="'+(100-held).toFixed(3)+'">Odkup wszystkie</button></div><small>Po zakupie 100% przejmujesz całą spółkę wraz ze wszystkimi restauracjami, centrami logistycznymi, technologiami, inwestycjami, produktami i spółkami zależnymi.</small></div>';
  modal.classList.add('open');modal.onclick=e=>{if(e.target===modal||e.target.closest('[data-close-share]'))modal.classList.remove('open');};
 }
-function createOwnedCompany(){
- const name=prompt('Nazwa nowej spółki:');if(name===null)return;if(!name.trim()){notify('Wpisz nazwę spółki.');return;}
- const sector=prompt('Branża spółki:',sectors[0]);if(sector===null)return;
+function createOwnedCompany(name,sector){
+ if(!name||!name.trim()){notify('Wpisz nazwę spółki.');return;}
  const cost=12000000;if(state.cash<cost){notify('Za mało gotówki. Założenie spółki kosztuje 12 mln USD.');return;}
- flow(-cost,'założenie nowej spółki');const c=makeCompany(name.trim(),sector.trim()||'Działalność ogólna');c.owned=100;c.public=false;c.value=cost*1.2;c.revenue=cost*.18;c.staffPlan=24;c.operatingCountries=['Polska'];c.strategy='Stabilny rozwój';state.companies.push(c);state.mapCompanyId=c.id;
+ flow(-cost,'założenie nowej spółki');const c=makeCompany(name.trim(),sector||sectors[0]);c.owned=100;c.public=false;c.value=cost*1.2;c.revenue=cost*.18;c.staffPlan=24;c.operatingCountries=['Polska'];c.strategy='Stabilny rozwój';state.companies.push(c);state.mapCompanyId=c.id;
  addNews('NOWA SPÓŁKA W HOLDINGU',c.name+' została założona jako spółka w 100% należąca do holdingu.');save();render();notify('Utworzono spółkę '+c.name+'.');
 }
 function createSubsidiary(parentId){
@@ -395,12 +394,12 @@ function mapPage(){
  const type=state.mapBuildType||'restaurant',companies=all();
  const count=key=>companies.reduce((n,c)=>n+(Array.isArray(c[key])?c[key].length:0),0);
  const names={restaurant:'Restauracja',center:'Centrum logistyczne',factory:'Fabryka',supermarket:'Supermarket',convenience:'Sklep osiedlowy'};
- return '<div class="section-head"><div><h2>Mapa budowy — OpenStreetMap</h2><p>Wybierz kontrolowaną spółkę, typ obiektu i kliknij mapę. Możesz też zbudować obiekt od razu w mieście spółki.</p></div><span class="tag green">'+count('restaurants')+' RESTAURACJI · '+count('logisticsCenters')+' CENTRÓW · '+count('factories')+' FABRYK</span></div>'+
+ return '<div class="section-head"><div><h2>Mapa budowy — OpenStreetMap</h2><p>Wybierz kontrolowaną spółkę, typ obiektu i kliknij mapę. Możesz też zbudować obiekt od razu w mieście spółki.</p></div><span class="tag green">'+count('restaurants')+' RESTAURACJI · '+count('logisticsCenters')+' CENTRÓW · '+count('factories')+' FABRYK</span></div>'+'<div id="store-map" class="store-map"></div><div class="map-foot"><span>Mapa © OpenStreetMap contributors</span><span>Znaczniki: restauracje, centra, fabryki i sklepy wszystkich spółek.</span></div>'+
  '<div class="map-toolbar"><label class="map-choice">Spółka<select id="map-company" '+(!managed.length?'disabled':'')+'>'+managed.map(c=>'<option value="'+c.id+'" '+(selected&&selected.id===c.id?'selected':'')+'>'+c.name+'</option>').join('')+'</select></label>'+
  '<div class="map-types"><button class="store-type '+(type==='restaurant'?'selected':'')+'" data-map-type="restaurant"><b>🍔 Restauracja</b><small>650 000 USD</small></button><button class="store-type '+(type==='center'?'selected':'')+'" data-map-type="center"><b>🚚 Centrum logistyczne</b><small>3 200 000 USD</small></button><button class="store-type '+(type==='factory'?'selected':'')+'" data-map-type="factory"><b>🏭 Fabryka</b><small>8 500 000 USD</small></button><button class="store-type '+(type==='supermarket'?'selected':'')+'" data-map-type="supermarket"><b>🛒 Supermarket</b><small>2 000 000 USD</small></button><button class="store-type '+(type==='convenience'?'selected':'')+'" data-map-type="convenience"><b>🏪 Sklep osiedlowy</b><small>450 000 USD</small></button></div>'+
  '<div class="map-help">Wybrano: <strong>'+names[type]+'</strong> · koszt: <strong>'+({restaurant:'650 000',center:'3 200 000',factory:'8 500 000',supermarket:'2 000 000',convenience:'450 000'})[type]+' USD. Kliknij mapę lub przycisk poniżej.</div><button class="btn primary" data-build-nearest '+(!selected?'disabled':'')+'>Zbuduj '+names[type].toLowerCase()+' w mieście spółki</button></div>'+
- (!managed.length?'<div class="panel"><h3>Nie masz jeszcze spółki do budowania</h3><p class="muted">Nowa gra nie daje automatycznie udziałów w firmie. Załóż własną spółkę — będzie w 100% Twoja i od razu odblokuje budowanie.</p><button class="btn primary" data-create-company>+ Załóż własną spółkę · 12 mln USD</button></div>':'')+
- '<div id="store-map" class="store-map"></div><div class="map-foot"><span>Mapa © OpenStreetMap contributors</span><span>Znaczniki: restauracje, centra, fabryki i sklepy wszystkich spółek.</span></div>'+
+ (!managed.length?'<div class="panel"><h3>Nie masz jeszcze spółki do budowania</h3><p class="muted">Załóż własną firmę i od razu odblokuj wszystkie opcje budowy.</p><button class="btn primary" data-open-company-modal>+ Załóż własną spółkę · 12 mln USD</button></div>':'')+'<div class="modal-backdrop" id="company-create-modal"><form class="share-modal company-create-modal" id="company-create-form"><button type="button" class="modal-close" data-close-company-modal aria-label="Zamknij">×</button><div class="modal-kicker">NOWA INWESTYCJA · 100% UDZIAŁÓW</div><h2>Załóż własną spółkę</h2><p class="muted">Stwórz firmę, którą będziesz kontrolować w całości. Koszt uruchomienia: <strong>12 000 000 USD</strong>.</p><label class="company-form-label">Nazwa spółki<input class="input company-form-input" name="companyName" maxlength="48" placeholder="np. Nova Industries" required></label><label class="company-form-label">Branża<select class="input company-form-input" name="companySector">'+sectors.map(x=>'<option>'+x+'</option>').join('')+'</select></label><div class="company-modal-summary"><span>Twój udział</span><strong>100%</strong><span>Koszt założenia</span><strong>12 mln USD</strong></div><div class="company-modal-actions"><button type="button" class="btn" data-close-company-modal>Anuluj</button><button type="submit" class="btn primary">Załóż spółkę</button></div></form></div>'+
+ ''+
  '<div class="section-head"><div><h2>Fabryki w grupie</h2><p>Fabryki pojawią się tutaj po wybudowaniu; fioletowe znaczniki wskazują ich położenie na mapie.</p></div></div><div class="company-list">'+(companies.flatMap(c=>(c.factories||[]).map(f=>'<article class="company-card"><div><div class="company-name">'+f.name+'</div><div class="company-meta">'+c.name+' · '+(f.city||'lokalizacja nieznana')+', '+(f.country||'')+' · '+(f.brandProductName?'Marka własna: '+f.brandProductName:'Produkcja: '+(f.recipe||'standardowa'))+'</div></div><div class="company-value">'+(f.capacity||500)+'<div class="company-meta">jednostek / cykl</div></div></article>')).join('')||'<div class="empty">Nie ma jeszcze fabryk. Wybierz „Fabryka” powyżej, a następnie kliknij mapę lub „Zbuduj fabrykę w mieście spółki”.</div>')+'</div>';
 }
 function nearestMarket(lat,lng){
@@ -576,6 +575,8 @@ document.addEventListener('click',e=>{
  if(b.dataset.buyout)buyout(+b.dataset.buyout);
  if(b.dataset.sell)sellShares(+b.dataset.sell,+b.dataset.pct);
  if(b.dataset.sub)createSubsidiary(+b.dataset.sub);
+ if(b.hasAttribute('data-open-company-modal')){const modal=$('#company-create-modal');if(modal)modal.classList.add('open');return;}
+ if(b.hasAttribute('data-close-company-modal')){const modal=$('#company-create-modal');if(modal)modal.classList.remove('open');return;}
  if(b.hasAttribute('data-create-company')){createOwnedCompany();return;}
  if(b.dataset.hire){adjustStaff(+b.dataset.hire,10);return;}
  if(b.dataset.fire){adjustStaff(+b.dataset.fire,-10);return;}
@@ -587,6 +588,8 @@ document.addEventListener('click',e=>{
  if(b.hasAttribute('data-repay'))repayLoan();
  if(b.hasAttribute('data-research'))investResearch();
 },true);
+document.addEventListener('submit',e=>{if(e.target&&e.target.id==='company-create-form'){e.preventDefault();const data=new FormData(e.target);createOwnedCompany(String(data.get('companyName')||''),String(data.get('companySector')||sectors[0]));}});
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='company-create-modal'){e.target.classList.remove('open');}});
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='map-company'){state.mapCompanyId=+e.target.value;}});
 $('#save').addEventListener('click',save);
  $('#new-game').addEventListener('click',newGame);
