@@ -6,25 +6,17 @@ const sectors=['Restauracje / jedzenie','Logistyka'];
 const prefixes=['Quantum','Nova','Vertex','Aether','Nex','Titan','Orbit','Core','Blue','Apex','Pixel','Neural','Silver','Atlas','Hyper','Omni','Stellar','Vector'];
 const suffixes=['Systems','Dynamics','Labs','Technologies','Industries','Works','AI','Global','Networks','Logic','Capital','Digital'];
 const realMarketCompanies=[
-{name:'McDonald’s Corporation',sector:'Restauracje',ticker:'MCD'},
-{name:'Yum! Brands',sector:'Restauracje',ticker:'YUM'},
-{name:'Restaurant Brands International',sector:'Restauracje',ticker:'QSR'},
-{name:'Domino’s Pizza',sector:'Restauracje',ticker:'DPZ'},
-{name:'Starbucks Corporation',sector:'Restauracje',ticker:'SBUX'},
-{name:'Chipotle Mexican Grill',sector:'Restauracje',ticker:'CMG'},
-{name:'The Coca-Cola Company',sector:'Napoje',ticker:'KO'},
-{name:'PepsiCo',sector:'Napoje',ticker:'PEP'},
-{name:'Walmart',sector:'Handel detaliczny',ticker:'WMT'},
-{name:'Costco Wholesale',sector:'Handel detaliczny',ticker:'COST'},
-{name:'Amazon',sector:'Handel i technologia',ticker:'AMZN'},
-{name:'Uber Technologies',sector:'Transport i technologia',ticker:'UBER'},
+{name:'McDonald’s Corporation',sector:'Restauracje / jedzenie',ticker:'MCD'},
+{name:'Yum! Brands',sector:'Restauracje / jedzenie',ticker:'YUM'},
+{name:'Restaurant Brands International',sector:'Restauracje / jedzenie',ticker:'QSR'},
+{name:'Domino’s Pizza',sector:'Restauracje / jedzenie',ticker:'DPZ'},
+{name:'Starbucks Corporation',sector:'Restauracje / jedzenie',ticker:'SBUX'},
+{name:'Chipotle Mexican Grill',sector:'Restauracje / jedzenie',ticker:'CMG'},
 {name:'FedEx',sector:'Logistyka',ticker:'FDX'},
 {name:'United Parcel Service',sector:'Logistyka',ticker:'UPS'},
-{name:'Carrefour',sector:'Handel detaliczny',ticker:'CA.PA'},
-{name:'Tesco',sector:'Handel detaliczny',ticker:'TSCO.L'},
 {name:'DHL Group',sector:'Logistyka',ticker:'DHL.DE'}
 ];
-const products=['Platforma AI','Procesor nowej generacji','System chmurowy','Autonomiczny moduł','Pakiet analityczny','Układ graficzny','Robot przemysłowy','Silnik symulacyjny'];
+const products=['Burger klasyczny','Pizza premium','Kawa ziarnista','Zestaw obiadowy','Dostawa ekspresowa','Usługa magazynowania','Transport chłodniczy','Obsługa łańcucha dostaw'];
 const upgradeCatalog=[["strategy","Strategia","Plan pięcioletni","25 mln","growth",0.15],["strategy","Strategia","Biuro fuzji i przejęć","40 mln","acquisition",0.02],["strategy","Strategia","Optymalizacja portfela","18 mln","margin",0.01],["strategy","Strategia","Zarządzanie holdingiem","32 mln","revenue",0.025],["strategy","Strategia","Rada nadzorcza","15 mln","dividend",0.003],["operations","Operacje","Fabryka półprzewodników","55 mln","revenue",0.05],["operations","Operacje","Automatyzacja produkcji","28 mln","margin",0.015],["operations","Operacje","Centrum jakości","16 mln","volatility",-0.01],["operations","Operacje","Chłodzenie centrów danych","22 mln","revenue",0.02],["operations","Operacje","Energooszczędne serwerownie","35 mln","margin",0.02],["talent","Talenty","Akademia inżynierów","20 mln","growth",0.12],["talent","Talenty","Program talentów AI","24 mln","growth",0.14],["talent","Talenty","Premie za innowacje","12 mln","revenue",0.02],["talent","Talenty","Międzynarodowa rekrutacja","30 mln","growth",0.16],["talent","Talenty","Zespół liderów","19 mln","margin",0.012],["logistics","Logistyka","Flota transportowa","18 mln","revenue",0.02],["logistics","Logistyka","Magazyny regionalne","26 mln","revenue",0.03],["logistics","Logistyka","Łańcuch dostaw AI","34 mln","margin",0.018],["logistics","Logistyka","Umowy surowcowe","21 mln","volatility",-0.012],["logistics","Logistyka","Centrum dystrybucji","29 mln","revenue",0.025],["contracts","Kontrakty","Kontrakty rządowe","45 mln","revenue",0.055],["contracts","Kontrakty","Umowy z hyperscalerami","50 mln","revenue",0.06],["contracts","Kontrakty","Licencje enterprise","23 mln","dividend",0.006],["contracts","Kontrakty","Partnerstwa OEM","27 mln","revenue",0.035],["contracts","Kontrakty","Długoterminowe SLA","17 mln","volatility",-0.015],["marketing","Marketing","Globalna kampania marki","22 mln","revenue",0.025],["marketing","Marketing","Konferencja technologiczna","14 mln","growth",0.08],["marketing","Marketing","Fundusz deweloperów","19 mln","revenue",0.03],["marketing","Marketing","Program partnerski","25 mln","margin",0.015],["marketing","Marketing","Centrum relacji inwestorskich","11 mln","volatility",-0.01],["risk","Ryzyko","Fundusz rezerwowy","30 mln","volatility",-0.025],["risk","Ryzyko","Audyt cyberbezpieczeństwa","18 mln","volatility",-0.02],["risk","Ryzyko","Ubezpieczenie aktywów","16 mln","volatility",-0.018],["risk","Ryzyko","Zespół compliance","13 mln","margin",0.01],["risk","Ryzyko","Testy odporności kryzysowej","20 mln","volatility",-0.02],["global","Ekspansja globalna","Kampus w Europie","38 mln","revenue",0.04],["global","Ekspansja globalna","Oddział w Azji","42 mln","revenue",0.045],["global","Ekspansja globalna","Centrum w Ameryce Płd.","31 mln","growth",0.12],["global","Ekspansja globalna","Sieć centrów danych","60 mln","revenue",0.065],["global","Ekspansja globalna","Globalne biuro sprzedaży","36 mln","margin",0.02],["innovation","Innowacje","Laboratorium chipów 2 nm","48 mln","growth",0.22],["innovation","Innowacje","Komputery kwantowe","65 mln","growth",0.25],["innovation","Innowacje","Robotyka nowej generacji","39 mln","revenue",0.04],["innovation","Innowacje","Platforma autonomiczna","44 mln","revenue",0.045],["innovation","Innowacje","Badania nad fotoniką","52 mln","growth",0.2],["achievements","Osiągnięcia","Certyfikat lidera rynku","10 mln","market",0.01],["achievements","Osiągnięcia","Nagroda innowacyjności","12 mln","growth",0.1],["achievements","Osiągnięcia","Klub bilionowej wyceny","75 mln","market",0.025],["achievements","Osiągnięcia","Fundacja edukacyjna","15 mln","revenue",0.015],["achievements","Osiągnięcia","Muzeum technologii","9 mln","brand",0.02]];
 const STARTING_CASH=163047669;
  const state={upgrades:[],cash:STARTING_CASH,year:1,quarter:1,companies:[],history:[],ownedProducts:[],chart:[],lastIncome:0,tab:'overview',nextId:1,tick:0,loan:0,research:0,marketIndex:1000,news:[],stores:[],nextStoreId:1,selectedStoreType:'convenience'};
@@ -202,9 +194,9 @@ function setupCompanyAssets(c){
 }
 function companyMarkets(c){setupCompanyAssets(c);const aliases={'Stany Zjednoczone':'USA','Zjednoczone Emiraty Arabskie':'ZEA','Holandia':'Holandia'};const selected=(c.operatingCountries||[]).map(x=>aliases[x]||x);return c.globalOperations?worldMarkets:worldMarkets.filter(m=>selected.includes(m.country));}
 function expandCompany(c){
- const markets=companyMarkets(c);if(!markets.length)return;const m=markets[(c.expansionCursor||0)%markets.length],city=pick(m.cities),cap=Math.max(4,markets.length*4);
- if(c.restaurants.length<cap){const revenue=rand(110000,260000);c.restaurants.push({id:state.nextId++,name:c.name+' Restaurant #'+(c.restaurants.length+1),city:city[0],country:m.country,lat:city[1],lng:city[2],revenue});c.revenue+=revenue*.18;addNews('NOWA RESTAURACJA',c.name+' otwiera lokal w '+city[0]+' ('+m.country+').');}
- if(state.tick%12===0&&c.logisticsCenters.length<Math.max(1,markets.length)){const hub=pick(m.cities);c.logisticsCenters.push({id:state.nextId++,name:c.name+' Centrum logistyczne #'+(c.logisticsCenters.length+1),city:hub[0],country:m.country,lat:hub[1],lng:hub[2],capacity:rand(100,400)});addNews('NOWE CENTRUM LOGISTYCZNE',c.name+' uruchamia centrum w '+hub[0]+'.');}
+ setupSupply(c);const markets=companyMarkets(c);if(!markets.length)return;const m=markets[(c.expansionCursor||0)%markets.length],city=pick(m.cities),cap=Math.max(4,markets.length*4);
+ if(c.restaurants.length<cap){const revenue=rand(110000,260000);c.restaurants.push({id:state.nextId++,name:c.name+' Restaurant #'+(c.restaurants.length+1),city:city[0],country:m.country,lat:city[1],lng:city[2],revenue,stock:{},stockCapacity:500});c.revenue+=revenue*.18;addNews('NOWA RESTAURACJA',c.name+' otwiera lokal w '+city[0]+' ('+m.country+').');}
+ if(state.tick%12===0&&c.logisticsCenters.length<Math.max(1,markets.length)){const hub=pick(m.cities);c.logisticsCenters.push({id:state.nextId++,name:c.name+' Centrum logistyczne #'+(c.logisticsCenters.length+1),city:hub[0],country:m.country,lat:hub[1],lng:hub[2],capacity:rand(5000,12000),stock:{}});addNews('NOWE CENTRUM LOGISTYCZNE',c.name+' uruchamia centrum w '+hub[0]+'.');}
  c.expansionCursor=((c.expansionCursor||0)+1)%markets.length;
 }
 function developCompany(c){
@@ -238,7 +230,7 @@ function addNews(headline,detail){state.news.unshift({headline,detail,stamp:'R'+
 function generateCompany(){
  if(all().length>=250)return;
  let c;
- const availableReal=realMarketCompanies.filter(item=>!all().some(company=>company.ticker===item.ticker));
+ const availableReal=realMarketCompanies.filter(item=>sectors.includes(item.sector)&&!all().some(company=>company.ticker===item.ticker));
  if(availableReal.length&&Math.random()<.32){
   const item=pick(availableReal);c=makeCompany(item.name,item.sector);c.source='real';c.ticker=item.ticker;
   addNews('NOWA SPÓŁKA: '+item.name,'Prawdziwa spółka giełdowa ('+item.ticker+') dodana do symulacji. Jej cena i wyniki w grze są fikcyjne, nie są notowaniami na żywo.');
@@ -412,7 +404,7 @@ function nearestMarket(lat,lng){
  return best;
 }
 function buildAtMap(lat,lng){
- const c=all().find(x=>x.id===+state.mapCompanyId)||controlled()[0],type=state.mapBuildType||'restaurant';
+ const c=controlled().find(x=>x.id===+state.mapCompanyId)||controlled()[0],type=state.mapBuildType||'restaurant';
  if(c)state.mapCompanyId=c.id;
  if(!c||c.owned<50){notify('Najpierw wybierz kontrolowaną spółkę (minimum 50% udziałów).');return;}
  setupSupply(c);
@@ -443,23 +435,31 @@ function buildAtMap(lat,lng){
 }
 function initStoreMap(){
  const el=$('#store-map');if(!el)return;if(typeof L==='undefined'){el.innerHTML='<div class="empty">Nie udało się załadować biblioteki mapy. Sprawdź połączenie z internetem i odśwież stronę.</div>';return;}
- if(storeMap){storeMap.invalidateSize({pan:false});refreshStoreMarkers();return;}
+ if(storeMap){requestAnimationFrame(()=>storeMap&&storeMap.invalidateSize({pan:false}));refreshStoreMarkers();return;}
  storeMap=L.map(el,{worldCopyJump:true,zoomAnimation:false,fadeAnimation:false,markerZoomAnimation:false}).setView([52.1,19.4],6);
  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,updateWhenIdle:true,keepBuffer:4,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(storeMap);
  storeMarkers=L.layerGroup().addTo(storeMap);
- storeMap.on('click',e=>{const target=all().find(x=>x.id===+state.mapCompanyId)||controlled()[0];if(!target){notify('Nie masz kontrolowanej spółki. Przejmij minimum 50% udziałów, aby budować.');return;}state.mapCompanyId=target.id;buildAtMap(e.latlng.lat,e.latlng.lng);});
+ storeMap.on('click',e=>{const target=controlled().find(x=>x.id===+state.mapCompanyId)||controlled()[0];if(!target){notify('Wybierz spółkę z minimum 50% udziałów.');return;}state.mapCompanyId=target.id;buildAtMap(e.latlng.lat,e.latlng.lng);});
  refreshStoreMarkers();
  requestAnimationFrame(()=>storeMap&&storeMap.invalidateSize({pan:false}));
 }
 function refreshStoreMarkers(){
- if(!storeMap||!storeMarkers)return;
+ if(!storeMap||!storeMarkers||typeof L==='undefined')return;
  storeMarkers.clearLayers();
+ const bounds=[];
+ const pin=(lat,lng,color,title,html)=>{
+  if(!Number.isFinite(Number(lat))||!Number.isFinite(Number(lng)))return;
+  const marker=L.marker([Number(lat),Number(lng)],{title,keyboard:true,alt:title});
+  marker.bindPopup(html,{maxWidth:280});marker.addTo(storeMarkers);bounds.push([Number(lat),Number(lng)]);
+ };
  for(const c of all()){
-  for(const r of c.restaurants||[]){if(!Number.isFinite(r.lat)||!Number.isFinite(r.lng))continue;L.circleMarker([r.lat,r.lng],{radius:7,color:'#22c55e',weight:2,fillColor:'#22c55e',fillOpacity:.85}).bindPopup('<b>'+r.name+'</b><br>Restauracja · '+c.name+'<br>'+r.city+', '+r.country).addTo(storeMarkers);}
-  for(const h of c.logisticsCenters||[]){if(!Number.isFinite(h.lat)||!Number.isFinite(h.lng))continue;L.circleMarker([h.lat,h.lng],{radius:9,color:'#38bdf8',weight:3,fillColor:'#38bdf8',fillOpacity:.9}).bindPopup('<b>'+h.name+'</b><br>Centrum logistyczne · '+c.name+'<br>'+h.city+', '+h.country).addTo(storeMarkers);}
-  for(const f of c.factories||[]){if(!Number.isFinite(f.lat)||!Number.isFinite(f.lng))continue;L.circleMarker([f.lat,f.lng],{radius:10,color:'#a78bfa',weight:3,fillColor:'#8b5cf6',fillOpacity:.9}).bindPopup('<b>'+f.name+'</b><br>Fabryka · '+c.name+'<br>'+f.city+', '+f.country+'<br>Produkcja: '+(f.recipe||f.brandProductName||'Burgery')+'<br><button class="btn primary" data-edit-factory="'+c.id+':'+f.id+'">Edytuj produkcję i dostawy</button>').addTo(storeMarkers);}
-  for(const x of c.stores||[]){if(!Number.isFinite(x.lat)||!Number.isFinite(x.lng))continue;const color=x.type==='supermarket'?'#f59e0b':'#fb923c';L.circleMarker([x.lat,x.lng],{radius:8,color,weight:3,fillColor:color,fillOpacity:.9}).bindPopup('<b>'+x.name+'</b><br>'+(x.type==='supermarket'?'Supermarket':'Sklep osiedlowy')+' · '+c.name+'<br>'+x.city+', '+x.country).addTo(storeMarkers);}
+  setupSupply(c);
+  for(const r of c.restaurants||[])pin(r.lat,r.lng,'#22c55e',r.name,'<b>'+r.name+'</b><br>Restauracja / jedzenie · '+c.name+'<br>'+r.city+', '+r.country);
+  for(const h of c.logisticsCenters||[])pin(h.lat,h.lng,'#38bdf8',h.name,'<b>'+h.name+'</b><br>Logistyka · '+c.name+'<br>'+h.city+', '+h.country);
+  for(const f of c.factories||[])pin(f.lat,f.lng,'#a78bfa',f.name,'<b>'+f.name+'</b><br>Fabryka · '+c.name+'<br>'+f.city+', '+f.country+'<br>Produkcja: '+(f.recipe||f.brandProductName||'Burgery')+'<br><button class="btn primary" data-edit-factory="'+c.id+':'+f.id+'">Edytuj produkcję i dostawy</button>');
+  for(const x of c.stores||[])if(x.type!=='supermarket'&&x.type!=='convenience')pin(x.lat,x.lng,'#fb923c',x.name,'<b>'+x.name+'</b><br>'+c.name+'<br>'+x.city+', '+x.country);
  }
+ if(!storeMap._initialPinsView&&bounds.length){storeMap._initialPinsView=true;storeMap.fitBounds(bounds,{padding:[35,35],maxZoom:7});}
 }
 function storesPage(){
  const companies=all();companies.forEach(setupSupply);
@@ -558,7 +558,7 @@ document.addEventListener('click',e=>{
  if(b.dataset.editFactory){const [companyId,factoryId]=b.dataset.editFactory.split(':').map(Number);const c=all().find(x=>x.id===companyId),f=c&&(c.factories||[]).find(x=>x.id===factoryId),modal=$('#factory-edit-modal'),form=$('#factory-edit-form');if(c&&f&&modal&&form){form.elements.factoryCompany.value=companyId;form.elements.factoryId.value=factoryId;form.elements.factoryRecipe.value=f.recipe||supplyRecipes[0].output;modal.classList.add('open');}return;}
  if(b.hasAttribute('data-close-factory-modal')){const m=$('#factory-edit-modal');if(m)m.classList.remove('open');return;}
  if(b.dataset.mapType){state.mapBuildType=b.dataset.mapType;document.querySelectorAll('[data-map-type]').forEach(x=>x.classList.toggle('selected',x.dataset.mapType===state.mapBuildType));const labels={restaurant:'Restauracje / jedzenie',center:'Logistyka',factory:'Fabryka'};const help=$('.map-help');if(help)help.innerHTML='Tryb budowy: <strong>'+labels[state.mapBuildType]+'</strong> · kliknij mapę, aby wybrać lokalizację.';return;}
- if(b.hasAttribute('data-build-nearest')){const c=all().find(x=>x.id===+state.mapCompanyId)||controlled()[0];if(!c){notify('Nie masz kontrolowanej spółki. Kup udziały tak, aby mieć minimum 50%, albo utwórz własną spółkę.');return;}const markets=companyMarkets(c);const fallback=worldMarkets.find(m=>m.country==='Polska')||worldMarkets[0];const market=markets[0]||fallback;if(!market||!market.cities||!market.cities.length){notify('Brak lokalizacji budowy w danych gry.');return;}state.mapCompanyId=c.id;buildAtMap(market.cities[0][1],market.cities[0][2]);return;}
+ if(b.hasAttribute('data-build-nearest')){const c=controlled().find(x=>x.id===+state.mapCompanyId)||controlled()[0];if(!c){notify('Nie masz kontrolowanej spółki. Kup udziały tak, aby mieć minimum 50%, albo utwórz własną spółkę.');return;}const markets=companyMarkets(c);const fallback=worldMarkets.find(m=>m.country==='Polska')||worldMarkets[0];const market=markets[0]||fallback;if(!market||!market.cities||!market.cities.length){notify('Brak lokalizacji budowy w danych gry.');return;}state.mapCompanyId=c.id;buildAtMap(market.cities[0][1],market.cities[0][2]);return;}
  if(b.dataset.buildRestaurant){buildRestaurantFor(all().find(c=>c.id===+b.dataset.buildRestaurant));return;}
  if(b.dataset.gotoMap){state.tab='map';render();return;}
  if(b.dataset.buildCenter){buildLogisticsFor(all().find(c=>c.id===+b.dataset.buildCenter));return;}
@@ -591,7 +591,7 @@ document.addEventListener('click',e=>{
 },true);
 document.addEventListener('submit',e=>{if(e.target&&e.target.id==='company-create-form'){e.preventDefault();const data=new FormData(e.target);createOwnedCompany(String(data.get('companyName')||''),String(data.get('companySector')||sectors[0]),String(data.get('companyStrategy')||'Stabilny rozwój'));return;}if(e.target&&e.target.id==='factory-edit-form'){e.preventDefault();const d=new FormData(e.target),c=all().find(x=>x.id===Number(d.get('factoryCompany'))),f=c&&(c.factories||[]).find(x=>x.id===Number(d.get('factoryId')));if(!c||!f)return;const recipe=supplyRecipes.find(x=>x.output===String(d.get('factoryRecipe')));if(!recipe){notify('Nieprawidłowy produkt.');return;}f.recipe=recipe.output;delete f.brandProductId;delete f.brandProductName;f.input=recipe.input;f.inputQty=recipe.inputQty;f.outputQty=recipe.outputQty;f.name=c.name+' Fabryka — '+recipe.output;setupSupply(c);const cost=350000;if(state.cash<cost){notify('Za mało gotówki na zaliczkę kontraktu (350 000 USD).');return;}flow(-cost,'kontrakt z dostawcą rolnym');c.farmContracts.push({id:state.nextId++,supplier:String(d.get('farmSupplier')),good:String(d.get('farmGood')),quantity:Math.max(50,Number(d.get('farmQuantity'))||240),price:Math.max(1,Number(d.get('farmPrice'))||42),active:true,factoryId:f.id});addNews('PRODUKCJA I DOSTAWY',c.name+' zmienia produkcję na '+recipe.output+' i podpisuje kontrakt na '+String(d.get('farmGood'))+'.');save();render();notify('Zapisano produkcję i kontrakt dostaw.');}});
 document.addEventListener('click',e=>{if(e.target&&e.target.id==='company-create-modal')e.target.classList.remove('open');if(e.target&&e.target.id==='factory-edit-modal')e.target.classList.remove('open');});
-document.addEventListener('change',e=>{if(e.target&&e.target.id==='map-company'){state.mapCompanyId=+e.target.value;}if(e.target&&e.target.name==='factoryRecipe'){const recipe=supplyRecipes.find(x=>x.output===e.target.value),good=e.target.form&&e.target.form.elements.farmGood;if(recipe&&good)good.value=recipe.input;}});
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='map-company'){state.mapCompanyId=+e.target.value;save();}if(e.target&&e.target.name==='factoryRecipe'){const recipe=supplyRecipes.find(x=>x.output===e.target.value),good=e.target.form&&e.target.form.elements.farmGood;if(recipe&&good)good.value=recipe.input;}});
 $('#save').addEventListener('click',save);
  $('#new-game').addEventListener('click',newGame);
 if(!load()){seed();log('NVIDIA rozpoczyna budowę imperium. Wall Street otwiera sesję.');}
