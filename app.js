@@ -449,7 +449,7 @@ function refreshStoreMarkers(){
  const bounds=[];
  const pin=(lat,lng,color,title,html)=>{
   if(!Number.isFinite(Number(lat))||!Number.isFinite(Number(lng)))return;
-  const marker=L.marker([Number(lat),Number(lng)],{title,keyboard:true,alt:title});
+  const icon=L.divIcon({className:'omini-map-pin',html:'<span style="display:block;width:20px;height:20px;background:'+color+';border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 9px #000b"></span>',iconSize:[20,20],iconAnchor:[10,18]});const marker=L.marker([Number(lat),Number(lng)],{title,alt:title,icon,keyboard:true});
   marker.bindPopup(html,{maxWidth:280});marker.addTo(storeMarkers);bounds.push([Number(lat),Number(lng)]);
  };
  for(const c of all()){
