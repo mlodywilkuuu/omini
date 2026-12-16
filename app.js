@@ -334,14 +334,13 @@ function tick(){
   const change=clamp(fundamental+sentiment+state.research*.0008,-.12,.14);
   c.price=Math.max(.08,c.price*(1+change));c.value=c.price*c.shares;
   c.revenue=Math.max(1000,c.revenue*(1+c.growth/100*.18+(Math.random()-.45)*.012));
-  c.revenue+=(c.stores||[]).reduce((sum,store)=>sum+(Number(store.revenue)||0),0);
   c.history=c.history||[];c.history.push(c.price);c.history=c.history.slice(-30);
   marketMove+=change;
   for(const p of c.products){if(!p.owner)p.value*=1.008;c.revenue+=Math.max(0,(p.price||49)*120*(1-(p.promo||0)/100));}
   if(c.owned>0)dividend+=c.revenue*c.profitMargin*c.dividend*c.owned/100;
   if(c.parent){const parentCompany=all().find(x=>x.id===c.parent);if(parentCompany){const intercompany=Math.max(0,c.revenue*c.profitMargin*.12);parentCompany.revenue+=intercompany*.04;parentCompany.treasury=(parentCompany.treasury||0)+intercompany;}}
  }
- const operating=controlled().reduce((s,c)=>s+Math.max(0,c.revenue*c.profitMargin*.10-(c.payrollCost||0)),0);
+ const operating=controlled().reduce((s,c)=>s+Math.max(0,(c.revenue+(c.stores||[]).reduce((sum,store)=>sum+(Number(store.revenue)||0),0))*c.profitMargin*.10-(c.payrollCost||0)),0);
  const income=Math.round(dividend+operating);
  if(income>0){flow(income,'dywidendy i zyski');state.lastIncome=income;}
  if(state.loan>0){const interest=Math.round(state.loan*.01);state.loan+=interest;if(state.cash>interest)flow(-interest,'odsetki bankowe');}
