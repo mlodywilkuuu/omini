@@ -413,10 +413,15 @@ function buildAtMap(lat,lng){
  if(c)state.mapCompanyId=c.id;
  if(!c||c.owned<50){notify('Najpierw wybierz kontrolowaną spółkę (minimum 50% udziałów).');return;}
  setupSupply(c);
- const markets=companyMarkets(c);
- if(!markets.length){notify('Ta spółka nie ma aktywnego rynku.');return;}
+ let markets=companyMarkets(c);
+ // Nawet jeśli zapis spółki nie ma poprawnie ustawionych krajów działalności,
+ // pozwól zbudować obiekt na domyślnym rynku zamiast blokować całą mapę.
+ if(!markets.length)markets=worldMarkets.filter(m=>m.country==='Polska');
+ if(!markets.length)markets=worldMarkets;
+ if(!markets.length||!markets[0].cities||!markets[0].cities.length){notify('Brak dostępnych lokalizacji budowy.');return;}
  let location=null,dist=Infinity;
  for(const m of markets)for(const city of m.cities){const d=(city[1]-lat)**2*Math.cos(lat*Math.PI/180)**2+(city[2]-lng)**2;if(d<dist){dist=d;location={country:m.country,city:city[0]};}}
+ if(!location){const city=markets[0].cities[0];location={country:markets[0].country,city:city[0]};lat=city[1];lng=city[2];}
  const catalog={restaurant:{cost:650000,label:'restaurację',headline:'NOWA RESTAURACJA'},center:{cost:3200000,label:'centrum logistyczne',headline:'NOWE CENTRUM LOGISTYCZNE'},factory:{cost:8500000,label:'fabrykę',headline:'NOWA FABRYKA'},supermarket:{cost:2000000,label:'supermarket',headline:'NOWY SUPERMARKET'},convenience:{cost:450000,label:'sklep osiedlowy',headline:'NOWY SKLEP'}};
  const item=catalog[type];if(!item){notify('Wybierz typ budynku z listy.');return;}
  if(state.cash<item.cost){notify('Za mało gotówki. Koszt budowy: '+money(item.cost)+'.');return;}
@@ -444,7 +449,7 @@ function initStoreMap(){
  storeMap=L.map(el,{worldCopyJump:true,zoomAnimation:false,fadeAnimation:false,markerZoomAnimation:false}).setView([52.1,19.4],6);
  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,updateWhenIdle:true,keepBuffer:4,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(storeMap);
  storeMarkers=L.layerGroup().addTo(storeMap);
- storeMap.on('click',e=>{const target=all().find(x=>x.id===+state.mapCompanyId)||controlled()[0];if(!target){notify('Najpierw przejmij co najmniej 50% udziałów w spółce na giełdzie.');return;}state.mapCompanyId=target.id;buildAtMap(e.latlng.lat,e.latlng.lng);});
+ storeMap.on('click',e=>{const target=all().find(x=>x.id===+state.mapCompanyId)||controlled()[0];if(!target){notify('Nie masz kontrolowanej spółki. Przejmij minimum 50% udziałów, aby budować.');return;}state.mapCompanyId=target.id;buildAtMap(e.latlng.lat,e.latlng.lng);});
  refreshStoreMarkers();
  requestAnimationFrame(()=>storeMap&&storeMap.invalidateSize({pan:false}));
 }
@@ -553,7 +558,7 @@ document.addEventListener('click',e=>{
  if(!b)return;
  if(b.dataset.selectStore){state.selectedStoreType=b.dataset.selectStore;render();return;}
  if(b.dataset.mapType){state.mapBuildType=b.dataset.mapType;document.querySelectorAll('[data-map-type]').forEach(x=>x.classList.toggle('selected',x.dataset.mapType===state.mapBuildType));const labels={restaurant:'Restauracja',center:'Centrum logistyczne',factory:'Fabryka',supermarket:'Supermarket',convenience:'Sklep osiedlowy'};const help=$('.map-help');if(help)help.innerHTML='Tryb budowy: <strong>'+labels[state.mapBuildType]+'</strong> · kliknij mapę, aby wybrać lokalizację.';return;}
- if(b.hasAttribute('data-build-nearest')){const c=all().find(x=>x.id===+state.mapCompanyId)||controlled()[0];if(!c){notify('Najpierw przejmij co najmniej 50% udziałów w spółce na giełdzie.');return;}const markets=companyMarkets(c);if(!markets.length){notify('Spółka nie ma aktywnego rynku. Włącz Polskę lub inny kraj w działalności spółki.');return;}const city=markets[0].cities[0];state.mapCompanyId=c.id;buildAtMap(city[1],city[2]);return;}
+ if(b.hasAttribute('data-build-nearest')){const c=all().find(x=>x.id===+state.mapCompanyId)||controlled()[0];if(!c){notify('Nie masz kontrolowanej spółki. Kup udziały tak, aby mieć minimum 50%, albo utwórz własną spółkę.');return;}const markets=companyMarkets(c);const fallback=worldMarkets.find(m=>m.country==='Polska')||worldMarkets[0];const market=markets[0]||fallback;if(!market||!market.cities||!market.cities.length){notify('Brak lokalizacji budowy w danych gry.');return;}state.mapCompanyId=c.id;buildAtMap(market.cities[0][1],market.cities[0][2]);return;}
  if(b.dataset.buildRestaurant){buildRestaurantFor(all().find(c=>c.id===+b.dataset.buildRestaurant));return;}
  if(b.dataset.gotoMap){state.tab='map';render();return;}
  if(b.dataset.buildCenter){buildLogisticsFor(all().find(c=>c.id===+b.dataset.buildCenter));return;}
