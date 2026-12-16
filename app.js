@@ -2,16 +2,16 @@
 'use strict';
 const $=s=>document.querySelector(s), money=n=>new Intl.NumberFormat('pl-PL',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(n);
 const pick=a=>a[Math.floor(Math.random()*a.length)],rand=(a,b)=>Math.floor(Math.random()*(b-a+1))+a,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-const sectors=['Restauracje / jedzenie','Logistyka'];
+const sectors=['Restauracje / kawiarnie','Logistyka'];
 const prefixes=['Quantum','Nova','Vertex','Aether','Nex','Titan','Orbit','Core','Blue','Apex','Pixel','Neural','Silver','Atlas','Hyper','Omni','Stellar','Vector'];
 const suffixes=['Systems','Dynamics','Labs','Technologies','Industries','Works','AI','Global','Networks','Logic','Capital','Digital'];
 const realMarketCompanies=[
-{name:'McDonald’s Corporation',sector:'Restauracje / jedzenie',ticker:'MCD'},
-{name:'Yum! Brands',sector:'Restauracje / jedzenie',ticker:'YUM'},
-{name:'Restaurant Brands International',sector:'Restauracje / jedzenie',ticker:'QSR'},
-{name:'Domino’s Pizza',sector:'Restauracje / jedzenie',ticker:'DPZ'},
-{name:'Starbucks Corporation',sector:'Restauracje / jedzenie',ticker:'SBUX'},
-{name:'Chipotle Mexican Grill',sector:'Restauracje / jedzenie',ticker:'CMG'},
+{name:'McDonald’s Corporation',sector:'Restauracje / kawiarnie',ticker:'MCD'},
+{name:'Yum! Brands',sector:'Restauracje / kawiarnie',ticker:'YUM'},
+{name:'Restaurant Brands International',sector:'Restauracje / kawiarnie',ticker:'QSR'},
+{name:'Domino’s Pizza',sector:'Restauracje / kawiarnie',ticker:'DPZ'},
+{name:'Starbucks Corporation',sector:'Restauracje / kawiarnie',ticker:'SBUX'},
+{name:'Chipotle Mexican Grill',sector:'Restauracje / kawiarnie',ticker:'CMG'},
 {name:'FedEx',sector:'Logistyka',ticker:'FDX'},
 {name:'United Parcel Service',sector:'Logistyka',ticker:'UPS'},
 {name:'DHL Group',sector:'Logistyka',ticker:'DHL.DE'}
@@ -385,13 +385,13 @@ function mapPage(){
  const selected=managed.find(c=>c.id===+state.mapCompanyId)||managed[0];
  const type=['restaurant','center','factory'].includes(state.mapBuildType)?state.mapBuildType:'restaurant';state.mapBuildType=type;
  const companies=all(),count=key=>companies.reduce((n,c)=>n+(Array.isArray(c[key])?c[key].length:0),0);
- const names={restaurant:'Restauracje / jedzenie',center:'Logistyka',factory:'Fabryka'};
+ const names={restaurant:'Restauracje / kawiarnie',center:'Logistyka',factory:'Fabryka'};
  const costs={restaurant:'650 000',center:'3 200 000',factory:'8 500 000'};
  const factoryRows=companies.flatMap(c=>(c.factories||[]).map(f=>'<article class="company-card"><div><div class="company-name">'+f.name+'</div><div class="company-meta">'+c.name+' · '+(f.city||'lokalizacja nieznana')+', '+(f.country||'')+' · Produkcja: '+(f.recipe||f.brandProductName||'Burgery')+'</div></div><div class="company-actions"><button class="btn primary" data-edit-factory="'+c.id+':'+f.id+'">Edytuj produkcję i dostawy</button></div></article>')).join('');
  return '<div class="section-head"><div><h2>Mapa budowy — OpenStreetMap</h2><p>Wybierz spółkę i rodzaj obiektu, a następnie kliknij mapę lub zbuduj w mieście spółki.</p></div><span class="tag green">'+count('restaurants')+' RESTAURACJI · '+count('logisticsCenters')+' CENTRÓW · '+count('factories')+' FABRYK</span></div>'+
  '<div id="store-map" class="store-map"></div><div class="map-foot"><span>Mapa © OpenStreetMap contributors</span><span>Znaczniki pokazują obiekty wszystkich spółek.</span></div>'+
  '<div class="map-toolbar"><label class="map-choice">Spółka<select id="map-company" '+(!managed.length?'disabled':'')+'>'+managed.map(c=>'<option value="'+c.id+'" '+(selected&&selected.id===c.id?'selected':'')+'>'+c.name+'</option>').join('')+'</select></label>'+
- '<div class="map-types"><button class="store-type '+(type==='restaurant'?'selected':'')+'" data-map-type="restaurant"><b>🍔 Restauracje / jedzenie</b><small>650 000 USD</small></button><button class="store-type '+(type==='center'?'selected':'')+'" data-map-type="center"><b>🚚 Logistyka</b><small>3 200 000 USD</small></button><button class="store-type '+(type==='factory'?'selected':'')+'" data-map-type="factory"><b>🏭 Fabryka</b><small>8 500 000 USD</small></button></div>'+
+ '<div class="map-types"><button class="store-type '+(type==='restaurant'?'selected':'')+'" data-map-type="restaurant"><b>🍔 Restauracje / kawiarnie</b><small>650 000 USD</small></button><button class="store-type '+(type==='center'?'selected':'')+'" data-map-type="center"><b>🚚 Logistyka</b><small>3 200 000 USD</small></button><button class="store-type '+(type==='factory'?'selected':'')+'" data-map-type="factory"><b>🏭 Fabryka</b><small>8 500 000 USD</small></button></div>'+
  '<div class="map-help">Wybrano: <strong>'+names[type]+'</strong> · koszt: <strong>'+costs[type]+'</strong> USD. Kliknij mapę lub przycisk poniżej.</div><button class="btn primary" data-build-nearest '+(!selected?'disabled':'')+'>Zbuduj '+names[type].toLowerCase()+' w mieście spółki</button></div>'+
  (!managed.length?'<div class="panel"><h3>Nie masz jeszcze spółki do budowania</h3><p class="muted">Załóż własną firmę i odblokuj budowę.</p><button class="btn primary" data-open-company-modal>+ Załóż własną spółkę · 12 mln USD</button></div>':'')+
  '<div class="modal-backdrop" id="company-create-modal"><form class="share-modal company-create-modal" id="company-create-form"><button type="button" class="modal-close" data-close-company-modal>×</button><div class="modal-kicker">KREATOR NOWEJ FIRMY · HOLDING</div><h2>Zbuduj swoją spółkę</h2><p class="muted">Wybierz profil działalności i sposób rozwoju. Otrzymasz 100% udziałów.</p><label class="company-form-label">Nazwa spółki<input class="input company-form-input" name="companyName" maxlength="48" placeholder="np. Nova Food" required></label><label class="company-form-label">Branża<select class="input company-form-input" name="companySector">'+sectors.map(x=>'<option>'+x+'</option>').join('')+'</select></label><label class="company-form-label">Strategia rozwoju<select class="input company-form-input" name="companyStrategy"><option>Stabilny rozwój</option><option>Agresywna ekspansja</option><option>Optymalizacja kosztów</option><option>Innowacje i technologia</option></select></label><div class="company-modal-summary"><span>Udziały holdingu</span><strong>100%</strong><span>Kapitał założycielski</span><strong>12 mln USD</strong><span>Siedziba startowa</span><strong>Polska</strong></div><div class="company-modal-actions"><button type="button" class="btn" data-close-company-modal>Anuluj</button><button type="submit" class="btn primary">Utwórz spółkę</button></div></form></div>'+
@@ -522,8 +522,8 @@ function render(){
   if(!state.tab)state.tab='overview';
   const worth=state.cash+groupValue();
   $('#net-worth').textContent=money(worth);$('#cash').textContent=money(state.cash);$('#revenue').textContent=money(groupRevenue());$('#company-count').textContent=controlled().length;$('#market-count').textContent=all().filter(c=>c.owned<100).length;$('#sim-date').textContent='ROK '+state.year+' • Q'+state.quarter;
-  const titles={overview:'Przegląd imperium',map:'Mapa budowy',stores:'Restauracje i logistyka',market:'Rynek spółek',holdings:'Grupa kapitałowa',products:'Portfolio produktów',bank:'Bank i finansowanie',research:'Badania i rozwój',strategy:'Strategia',operations:'Operacje',talent:'Talenty',logistics:'Logistyka',contracts:'Kontrakty',marketing:'Marketing',risk:'Zarządzanie ryzykiem',global:'Ekspansja globalna',innovation:'Innowacje',achievements:'Osiągnięcia'};
-  const views={overview,map:mapPage,stores:storesPage,market,holdings,products:portfolio,bank,research};
+  const titles={overview:'Przegląd imperium',map:'Mapa budowy',stores:'Restauracje i logistyka',farmContracts:'Kontrakty z rolnikami',market:'Rynek spółek',holdings:'Grupa kapitałowa',products:'Portfolio produktów',bank:'Bank i finansowanie',research:'Badania i rozwój',strategy:'Strategia',operations:'Operacje',talent:'Talenty',logistics:'Logistyka',contracts:'Kontrakty',marketing:'Marketing',risk:'Zarządzanie ryzykiem',global:'Ekspansja globalna',innovation:'Innowacje',achievements:'Osiągnięcia'};
+  const views={overview,map:mapPage,stores:storesPage,farmContracts:farmContractsPage,market,holdings,products:portfolio,bank,research};
   const view=views[state.tab]||overview;
   $('#page-title').textContent=titles[state.tab]||'Przegląd imperium';
   if(state.tab==='map'&&$('#store-map')){refreshStoreMarkers();}else{if(storeMap){storeMap.remove();storeMap=null;storeMarkers=null;}$('#view').innerHTML=view();if(state.tab==='map')initStoreMap();}
@@ -542,7 +542,7 @@ function save(){localStorage.setItem('nvidiaEmpireSave',JSON.stringify(state));n
   seed();log('Nowe imperium rozpoczyna działalność. Czysty holding dysponuje kapitałem '+money(STARTING_CASH)+'.');
   state.chart=[{value:state.cash,market:state.marketIndex}];render();notify('Nowa gra rozpoczęta — czysty start!');
  }
-function load(){try{const s=JSON.parse(localStorage.getItem('nvidiaEmpireSave'));if(s&&s.companies){Object.assign(state,s);for(const c of all()){c.price=c.price||c.value/(c.shares||1e7);c.shares=c.shares||1e7;c.history=c.history||[];c.volatility=c.volatility||.14;c.subs=c.subs||[];c.source=c.source||'fictional';ensureShareholders(c);}state.news=state.news||[];state.upgrades=state.upgrades||[];state.stores=Array.isArray(state.stores)?state.stores:[];state.nextStoreId=Math.max(1,Number(state.nextStoreId)||1,...state.stores.map(x=>(Number(x.id)||0)+1));for(const c of all())setupCompanyAssets(c);state.chart=(state.chart||[]).map(x=>typeof x==='number'?{value:x,market:1000}:x);return true;}}catch(e){}return false;}
+function load(){try{const s=JSON.parse(localStorage.getItem('nvidiaEmpireSave'));if(s&&s.companies){Object.assign(state,s);for(const c of all()){if(c.sector==='Restauracje / jedzenie')c.sector='Restauracje / kawiarnie';c.price=c.price||c.value/(c.shares||1e7);c.shares=c.shares||1e7;c.history=c.history||[];c.volatility=c.volatility||.14;c.subs=c.subs||[];c.source=c.source||'fictional';ensureShareholders(c);}state.news=state.news||[];state.upgrades=state.upgrades||[];state.stores=Array.isArray(state.stores)?state.stores:[];state.nextStoreId=Math.max(1,Number(state.nextStoreId)||1,...state.stores.map(x=>(Number(x.id)||0)+1));for(const c of all())setupCompanyAssets(c);state.chart=(state.chart||[]).map(x=>typeof x==='number'?{value:x,market:1000}:x);return true;}}catch(e){}return false;}
 // Nawigacja obsługiwana osobno, w fazie capture — kliknięcia w ikonę lub tekst też zmieniają widok.
 document.addEventListener('click',e=>{
  const tabButton=e.target.closest('[data-tab]');
@@ -557,7 +557,7 @@ document.addEventListener('click',e=>{
  if(b.dataset.selectStore){state.selectedStoreType=b.dataset.selectStore;render();return;}
  if(b.dataset.editFactory){const [companyId,factoryId]=b.dataset.editFactory.split(':').map(Number);const c=all().find(x=>x.id===companyId),f=c&&(c.factories||[]).find(x=>x.id===factoryId),modal=$('#factory-edit-modal'),form=$('#factory-edit-form');if(c&&f&&modal&&form){form.elements.factoryCompany.value=companyId;form.elements.factoryId.value=factoryId;form.elements.factoryRecipe.value=f.recipe||supplyRecipes[0].output;modal.classList.add('open');}return;}
  if(b.hasAttribute('data-close-factory-modal')){const m=$('#factory-edit-modal');if(m)m.classList.remove('open');return;}
- if(b.dataset.mapType){state.mapBuildType=b.dataset.mapType;document.querySelectorAll('[data-map-type]').forEach(x=>x.classList.toggle('selected',x.dataset.mapType===state.mapBuildType));const labels={restaurant:'Restauracje / jedzenie',center:'Logistyka',factory:'Fabryka'};const help=$('.map-help');if(help)help.innerHTML='Tryb budowy: <strong>'+labels[state.mapBuildType]+'</strong> · kliknij mapę, aby wybrać lokalizację.';return;}
+ if(b.dataset.mapType){state.mapBuildType=b.dataset.mapType;document.querySelectorAll('[data-map-type]').forEach(x=>x.classList.toggle('selected',x.dataset.mapType===state.mapBuildType));const labels={restaurant:'Restauracje / kawiarnie',center:'Logistyka',factory:'Fabryka'};const help=$('.map-help');if(help)help.innerHTML='Tryb budowy: <strong>'+labels[state.mapBuildType]+'</strong> · kliknij mapę, aby wybrać lokalizację.';return;}
  if(b.hasAttribute('data-build-nearest')){const c=controlled().find(x=>x.id===+state.mapCompanyId)||controlled()[0];if(!c){notify('Nie masz kontrolowanej spółki. Kup udziały tak, aby mieć minimum 50%, albo utwórz własną spółkę.');return;}const markets=companyMarkets(c);const fallback=worldMarkets.find(m=>m.country==='Polska')||worldMarkets[0];const market=markets[0]||fallback;if(!market||!market.cities||!market.cities.length){notify('Brak lokalizacji budowy w danych gry.');return;}state.mapCompanyId=c.id;buildAtMap(market.cities[0][1],market.cities[0][2]);return;}
  if(b.dataset.buildRestaurant){buildRestaurantFor(all().find(c=>c.id===+b.dataset.buildRestaurant));return;}
  if(b.dataset.gotoMap){state.tab='map';render();return;}
