@@ -461,6 +461,14 @@ function refreshStoreMarkers(){
  }
  if(!storeMap._initialPinsView&&bounds.length){storeMap._initialPinsView=true;storeMap.fitBounds(bounds,{padding:[35,35],maxZoom:7});}
 }
+function farmContractsPage(){
+ const companies=all();companies.forEach(setupSupply);
+ const managed=controlled();
+ const contracts=companies.flatMap(c=>(c.farmContracts||[]).map(x=>({...x,company:c.name})));
+ const controls=managed.map(c=>'<article class="company-card"><div><div class="company-name">'+c.name+'</div><div class="company-meta">'+(c.farmContracts||[]).length+' umów z rolnikami</div></div><div class="company-actions"><button class="btn primary" data-farm-contract="'+c.id+'">+ Podpisz umowę · 350 tys. USD</button></div></article>').join('');
+ const rows=contracts.map(x=>'<article class="company-card"><div><div class="company-name">'+x.supplier+'</div><div class="company-meta">'+x.company+' · '+x.good+' · '+x.quantity+' jednostek / dostawę</div></div><div class="company-value">'+money(x.price)+'<div class="company-meta">za jednostkę</div></div></article>').join('');
+ return '<div class="section-head"><div><h2>Kontrakty z rolnikami</h2><p>Zarządzaj dostawcami surowców dla kontrolowanych spółek. Podpisanie umowy wymaga zaliczki 350 000 USD.</p></div><span class="tag green">'+contracts.filter(x=>x.active).length+' AKTYWNYCH UMÓW</span></div><div class="company-list">'+(controls||'<div class="empty">Nie masz kontrolowanej spółki.</div>')+'</div><div class="section-head"><div><h2>Lista zawartych umów</h2></div></div><div class="company-list">'+(rows||'<div class="empty">Nie podpisano jeszcze żadnych kontraktów.</div>')+'</div>';
+}
 function storesPage(){
  const companies=all();companies.forEach(setupSupply);
  const restaurants=companies.flatMap(c=>c.restaurants.map(r=>({...r,company:c.name}))),centers=companies.flatMap(c=>c.logisticsCenters.map(x=>({...x,company:c.name}))),factories=companies.flatMap(c=>c.factories.map(x=>({...x,company:c.name}))),contracts=companies.flatMap(c=>c.farmContracts.map(x=>({...x,company:c.name})));
