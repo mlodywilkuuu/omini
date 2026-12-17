@@ -1,16 +1,111 @@
-<!doctype html>
-<html lang="pl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#090d16"><title>Retail Empire — Imperium Handlu</title><link rel="icon" href="assets/mark.svg" type="image/svg+xml"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><link rel="stylesheet" href="styles.css?v=213a7d9"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script></head>
-<body><div class="app-shell"><aside class="sidebar">
-<a class="brand" href="#"><span class="brand-mark">R</span><span>RETAIL<span class="brand-sub">EMPIRE SIMULATOR</span></span></a>
-<div class="side-label">CENTRUM DOWODZENIA</div>
-<button class="nav active" data-tab="overview">◫ <span>Przegląd imperium</span></button>
-<button class="nav" data-tab="stores">▣ <span>Operacje i dostawy</span></button><button class="nav" data-tab="map">⌖ <span>Mapa budowy</span></button><button class="nav" data-tab="market">⌁ <span>Giełda / IPO</span><b id="market-count">0</b></button>
-<button class="nav" data-tab="holdings">▦ <span>Grupa kapitałowa</span></button>
-<button class="nav" data-tab="products">◇ <span>Produkty</span></button>
-<button class="nav" data-tab="bank">＄ <span>Bank</span></button>
-<button class="nav" data-tab="research">⌘ <span>Badania i rozwój</span></button>
-<div class="sidebar-bottom"><div class="live-dot"></div><span>Giełda otwarta · LIVE</span><small>v2.0 • SANDBOX</small></div>
-</aside><main class="main">
-<header class="topbar"><div><div class="eyebrow">RETAIL EMPIRE · CENTRUM OPERACYJNE</div><h1 id="page-title">Przegląd imperium</h1></div><div class="top-actions"><div class="clock"><span class="live-dot"></span><span id="sim-date">ROK 1 • Q1</span></div><button id="new-game" class="btn subtle">Nowa gra</button><button id="save" class="btn subtle">Zapisz grę</button></div></header>
-<section class="stats-grid"><article class="stat-card"><span>WYCENA IMPERIUM</span><strong id="net-worth">$0</strong><small>Gotówka + udziały</small></article><article class="stat-card"><span>DOSTĘPNA GOTÓWKA</span><strong id="cash">$0</strong><small class="positive">Płynne środki</small></article><article class="stat-card"><span>PRZYCHÓD / KWARTAŁ</span><strong id="revenue">$0</strong><small>Cała grupa</small></article><article class="stat-card"><span>SPÓŁKI W GRUPIE</span><strong id="company-count">0</strong><small>Kontrolowane firmy</small></article></section>
-<section id="toast" class="toast hidden"></section><section id="view"></section><footer>Symulator ekonomiczny. Wyceny prawdziwych spółek w grze są fikcyjne — to nie są notowania na żywo.</footer></main></div><div id="money-fx" aria-live="polite"></div><script src="app.js?v=6777d27"></script></body></html>
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b1018"><title>Świat znany Europie</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090e16;color:#e8eef6;font:15px system-ui,sans-serif}main{max-width:1800px;margin:auto;padding:16px;display:grid;gap:12px;min-height:100vh;grid-template-rows:auto minmax(420px,1fr) auto auto}.glass{background:rgba(22,31,43,.86);border:1px solid #ffffff20;border-radius:16px;backdrop-filter:blur(16px);box-shadow:0 8px 30px #0003}header{display:flex;align-items:center;gap:24px;padding:18px;flex-wrap:wrap}h1,h2,p{margin:0}h1{font-size:clamp(20px,3vw,36px);letter-spacing:-.05em}small,.muted{color:#a0b0c2}.eyebrow{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#a0b0c2;font-weight:700}.event{flex:1;min-width:220px;border-left:1px solid #ffffff24;padding-left:18px}.event h2{font-size:20px;margin:4px 0}.event p{font-size:13px;color:#a0b0c2}.stats{display:flex;gap:18px;align-items:center}.year{font-size:clamp(36px,5vw,68px);font-weight:850;color:#ff9954;letter-spacing:-.07em;font-variant-numeric:tabular-nums}.metric b{font-size:26px;display:block}.map{position:relative;overflow:hidden;background:radial-gradient(ellipse,#163a58,#0a1422 75%);border:1px solid #ffffff20;border-radius:16px;min-height:420px}svg{display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:none}.land{stroke:#d9e7ef77;stroke-width:.5;vector-effect:non-scaling-stroke;cursor:pointer}.land:hover{stroke:white;stroke-width:1.5}.overlay{position:absolute;background:#0c1421e8;border:1px solid #ffffff24;border-radius:12px;padding:10px;backdrop-filter:blur(12px)}#legend{top:10px;left:10px;display:flex;gap:10px;flex-wrap:wrap;max-width:70%;font-size:11px;pointer-events:none}.chip{display:inline-flex;align-items:center;gap:6px}.dot{width:11px;height:11px;border-radius:3px;display:inline-block;flex:none}.tools{position:absolute;right:10px;top:10px;display:flex;gap:4px}button,select{background:#1b2635;color:#e8eef6;border:1px solid #ffffff25;border-radius:9px;padding:9px 12px;font:inherit;cursor:pointer}button:hover,select:hover{background:#29394d}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #ff9954;outline-offset:3px}#panel{bottom:10px;left:10px;width:210px;font-size:12px}#panel h3{margin:0 0 3px;font-size:14px}.row{display:flex;justify-content:space-between;margin-top:8px;align-items:center}.track{height:3px;background:#ffffff16;border-radius:4px;margin-top:4px}.bar{height:100%;border-radius:4px}#tip{right:10px;bottom:10px;max-width:250px;font-size:13px;pointer-events:none}.controls{padding:16px;display:grid;gap:14px}.timeline{display:flex;gap:14px;align-items:center}.play{background:#ff9954;color:#211308;font-weight:800;min-width:100px}.range{flex:1;min-width:0}input[type=range]{width:100%;accent-color:#ff9954;cursor:pointer}.ticks,.settings{display:flex;justify-content:space-between;gap:10px}.ticks{font-size:10px;color:#a0b0c2}.settings{flex-wrap:wrap;border-top:1px solid #ffffff20;padding-top:12px;align-items:center}.settings label{font-size:12px;color:#a0b0c2;margin-right:6px}footer{font-size:12px;color:#a0b0c2;padding:0 4px;line-height:1.6}a{color:#a9cbff}[hidden]{display:none!important}@media(max-width:600px){main{padding:8px;grid-template-rows:auto minmax(430px,1fr) auto auto}header{gap:10px;padding:12px}.event{order:3;flex-basis:100%;border-left:0;border-top:1px solid #ffffff24;padding:8px 0 0}.stats{margin-left:auto;gap:8px}.metric b{font-size:18px}#panel{width:155px;font-size:10px}.tools button{padding:6px}#legend{font-size:9px;max-width:65%}.ticks span:nth-child(even){display:none}.play{min-width:70px}.settings>div{width:100%}}
+</style></head><body><main>
+<header class="glass"><div><div class="eyebrow">Atlas · 800–1972</div><h1>ŚWIAT ZNANY EUROPIE</h1><small>Wiedza geograficzna i ekspansja mocarstw</small></div>
+<section class="event"><div class="eyebrow" id="period"></div><h2 id="event"></h2><p id="desc"></p></section>
+<div class="stats"><div class="year" id="year"></div><div class="metric"><div class="eyebrow">Ląd znany</div><b id="pct">—</b></div></div></header>
+<section class="map" id="map"><svg id="svg" aria-label="Mapa świata"></svg><div class="overlay" id="legend"></div>
+<div class="tools"><button id="plus" aria-label="Przybliż">+</button><button id="minus" aria-label="Oddal">−</button><button id="reset" aria-label="Resetuj widok">⌂</button></div>
+<aside class="overlay" id="panel"><h3>Ekspansja mocarstw</h3><small>% lądów świata · model</small><div id="list"></div></aside><div class="overlay" id="tip" hidden></div>
+<div class="overlay" id="load">Ładowanie mapy…</div></section>
+<section class="glass controls"><div class="timeline"><button class="play" id="play">▶ Play</button><div class="range"><input id="slider" type="range" min="800" max="1972" value="1649" aria-label="Rok"><div class="ticks"><span>800</span><span>1100</span><span>1400</span><span>1700</span><span>1972</span></div></div></div>
+<div class="settings"><div><label for="mode">Tryb widoku</label><select id="mode"><option value="both">Lądy znane + Kolonie</option><option value="knowledge">Tylko lądy znane</option><option value="colonies">Tylko kolonie</option></select></div><div><label for="speed">Prędkość</label><select id="speed"><option value="1">1×</option><option value="5" selected>5×</option><option value="15">15×</option></select></div></div></section>
+<footer><details><summary>Metodologia i ograniczenia</summary>Model poglądowy, nie rekonstrukcja granic historycznych. Wiedza oznacza orientacyjną znajomość obszarów w europejskich ośrodkach wiedzy, nie pierwsze odkrycie przez ludzi. Wartości interpolowane są między punktami kontrolnymi. Kolonie przypisano do współczesnych państw jako przybliżenie; często kontrolowano tylko ich część. Rosja obejmuje ekspansję lądową. Powierzchnie liczone są na sferze, bez Antarktydy. Dane mapy: <a href="https://github.com/topojson/world-atlas">World Atlas</a>.</details></footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script><script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>
+(async()=>{
+const $=id=>document.getElementById(id);
+let year=1649,playing=false,mode="both",speed=5,features=[],total=0,raf=0,last=0,carry=0;
+const empires={ru:["Rosja","#bc9afa"],es:["Hiszpania","#f6ca52"],pt:["Portugalia","#31c7a6"],gb:["Wielka Brytania","#f27685"],nl:["Holandia","#ff914d"],fr:["Francja","#6d9ce8"]};
+const id=f=>String(f.id??"").padStart(3,"0");
+// Punkty [rok, stopień znajomości 0–1]; współczesne identyfikatory ISO numeric.
+const regions=[
+["008 020 040 056 070 100 112 191 203 208 233 246 250 276 300 348 352 372 380 428 440 442 470 498 499 528 578 616 620 642 688 703 705 724 752 756 804 807 826",[[800,.98],[1972,1]]],
+["643",[[800,.12],[1300,.3],[1580,.55],[1700,.88],[1900,1]]],
+["012 818 434 504 788 376 275 400 422 760 368 364 792 682 887 512 784 634 414",[[800,.82],[1300,.91],[1500,.97],[1700,1]]],
+["398 417 762 795 860 004 496 156 392 408 410 158",[[800,.23],[1300,.6],[1500,.7],[1650,.91],[1900,1]]],
+["356 586 050 524 064 144 360 458 608 764 104 418 116 704 626",[[800,.4],[1400,.6],[1500,.9],[1800,1]]],
+["686 478 466 854 562 566 288 384 324 624 694 430 768 204 132 270 120 148 140 178 180 266 226 024",[[800,.12],[1400,.3],[1500,.5],[1800,.75],[1910,1]]],
+["231 232 262 706 404 800 834 646 108 508 716 894 454 710 516 072 426 748",[[800,.18],[1400,.31],[1500,.53],[1800,.72],[1910,1]]],
+["124 840 484 304 084 192 332 214 388 780 320 340 222 558 188 591 044 052 308 662 670 659 028 212",[[800,0],[1000,.015],[1491,.015],[1492,.15],[1550,.45],[1750,.75],[1900,.98],[1950,1]]],
+["032 068 076 152 170 218 328 600 604 740 858 862 238",[[800,0],[1491,0],[1500,.16],[1530,.47],[1600,.69],[1800,.9],[1950,1]]],
+["036 554 598 242 090 548 540 258 316 296 584 583 520 580 882 776 798 876",[[800,0],[1500,0],[1606,.21],[1770,.57],[1850,.84],[1950,1]]]
+];
+const knowledge=new Map();for(const [ids,curve] of regions)for(const k of ids.split(" "))knowledge.set(k,curve);
+function interp(c,y){if(y<=c[0][0])return c[0][1];for(let i=1;i<c.length;i++){let [b,v]=c[i],[a,u]=c[i-1];if(y<=b)return u+(v-u)*(y-a)/(b-a)}return c.at(-1)[1]}
+function score(k){return interp(knowledge.get(k)||[[800,.35],[1900,1]],year)}
+// [mocarstwo, identyfikatory, od, do (wyłącznie), czas narastania]
+const territories=[
+["ru","643",1581,1973,85],["ru","398",1731,1991,110],["ru","417 762 795 860",1865,1991,22],["ru","374 031",1828,1991,15],["ru","233 428",1721,1918,3],["ru","246",1809,1917,2],["ru","616",1815,1918,2],
+["es","192",1511,1898,5],["es","214",1496,1821,5],["es","630",1508,1898,4],["es","484",1521,1821,12],["es","320 340 222 558 188",1524,1821,12],["es","170 862 218",1538,1819,18],["es","604 068",1533,1824,15],["es","032 858 600",1580,1816,20],["es","152",1541,1818,22],["es","608",1565,1898,18],["es","226",1778,1968,3],["es","732",1884,1976,5],
+["pt","076",1500,1822,30],["pt","024",1575,1975,45],["pt","508",1505,1975,90],["pt","624",1879,1974,12],["pt","132",1462,1975,3],["pt","678",1470,1975,3],["pt","626",1702,1975,20],["pt","356",1510,1961,1],
+["gb","840",1607,1783,35],["gb","124",1763,1931,12],["gb","388",1655,1962,3],["gb","052",1627,1966,2],["gb","780",1797,1962,2],["gb","356 586 050",1757,1947,90],["gb","144",1796,1948,20],["gb","104",1824,1948,60],["gb","458",1874,1957,25],["gb","036",1788,1901,70],["gb","554",1840,1947,12],["gb","710",1806,1931,70],["gb","566",1861,1960,45],["gb","288",1874,1957,20],["gb","404",1895,1963,10],["gb","800",1894,1962,5],["gb","818",1882,1956,3],["gb","729",1899,1956,5],
+["nl","360",1602,1949,95],["nl","740",1667,1975,5],["nl","710",1652,1806,30],["nl","840",1624,1664,4],
+["fr","124",1608,1763,40],["fr","012",1830,1962,35],["fr","686",1854,1960,25],["fr","466 562 854",1890,1960,20],["fr","324 384 204 478",1893,1960,15],["fr","178 266 140 148",1880,1960,20],["fr","450",1896,1960,5],["fr","704 418 116",1887,1954,12],["fr","504",1912,1956,3],["fr","788",1881,1956,3],["fr","332",1697,1804,3]];
+function active(k){let best=null,w=0;for(const [e,ids,a,b,fade] of territories){if(year<a||year>=b||!ids.split(" ").includes(k))continue;let v=Math.min(1,(year-a+1)/fade,(b-year)/Math.min(fade,5));if(v>w){w=v;best=e}}return [best,w]}
+const events=[
+[800,"Sieci handlowe Starego Świata","Wiedza dociera do Europy przez handel, podróże i przekłady."],
+[1000,"Podróże nordyckie","Skandynawscy żeglarze docierają do Ameryki Północnej."],
+[1200,"Szlaki eurazjatyckie","Imperium mongolskie ułatwia podróże przez znaczną część Azji."],
+[1271,"Podróż Marco Polo","Relacje z Azji kształtują europejskie wyobrażenia o Dalekim Wschodzie."],
+[1375,"Mapy portolanowe","Atlas kataloński łączy wiedzę żeglarską i relacje podróżników."],
+[1415,"Zdobycie Ceuty","Portugalia rozpoczyna kolejny etap ekspansji zamorskiej."],
+[1488,"Wyprawa Diasa","Portugalczycy opływają południowy kraniec Afryki."],
+[1492,"Wyprawa Kolumba","Europejska ekspansja w Amerykach wchodzi w nową fazę."],
+[1498,"Droga morska do Indii","Vasco da Gama dociera do Indii wokół Afryki."],
+[1519,"Pierwsze opłynięcie świata","Wyprawa Magellana i Elcano opływa świat."],
+[1533,"Imperia iberyjskie","Hiszpania i Portugalia rozwijają zamorskie posiadłości."],
+[1600,"Kompania Wschodnioindyjska","Powstaje angielska kompania handlowa."],
+[1602,"Holenderska VOC","Powstaje holenderska Kompania Wschodnioindyjska."],
+[1649,"Rywalizacja mocarstw morskich","Mocarstwa europejskie rywalizują o handel i posiadłości zamorskie."],
+[1757,"Brytyjska ekspansja w Indiach","Bitwa pod Plassey wzmacnia władzę Kompanii w Bengalu."],
+[1776,"Niepodległość USA","Trwa wojna o niepodległość kolonii brytyjskich."],
+[1815,"Kongres wiedeński","Po wojnach napoleońskich zmienia się porządek europejski."],
+[1858,"Brytyjska Korona w Indiach","Korona przejmuje władzę od Kompanii."],
+[1869,"Kanał Sueski","Nowa droga morska skraca połączenie Europy z Azją."],
+[1884,"Konferencja berlińska","Mocarstwa negocjują zasady ekspansji kolonialnej w Afryce."],
+[1914,"I wojna światowa","Wojna obejmuje imperia i ich posiadłości."],
+[1919,"System mandatowy","Liga Narodów ustanawia system mandatów."],
+[1939,"II wojna światowa","Wojna osłabia europejskie mocarstwa kolonialne."],
+[1946,"Dekolonizacja","Kolejne państwa Azji i Afryki uzyskują niepodległość."],
+[1960,"Rok Afryki","Wiele państw afrykańskich uzyskuje niepodległość."]];
+try{
+if(!window.d3||!window.topojson)throw Error("Brak bibliotek");
+const response=await fetch("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json");if(!response.ok)throw Error("HTTP "+response.status);
+const world=await response.json();features=topojson.feature(world,world.objects.countries).features.filter(f=>id(f)!=="010");features.forEach(f=>f.area=d3.geoArea(f));total=d3.sum(features,f=>f.area);
+const svg=d3.select("#svg"),root=svg.append("g"),projection=d3.geoNaturalEarth1(),path=d3.geoPath(projection);
+root.append("path").attr("fill","#173a58").attr("stroke","#42617b").attr("class","ocean");
+const grid=root.append("path").attr("fill","none").attr("stroke","#9bbcd0").attr("stroke-opacity",.12).attr("pointer-events","none");
+const lands=root.selectAll(".land").data(features).join("path").attr("class","land");
+const zoom=d3.zoom().scaleExtent([1,8]).on("zoom",e=>{root.attr("transform",e.transform);$("tip").hidden=true});svg.call(zoom);
+function resize(){const w=$("map").clientWidth,h=$("map").clientHeight;svg.attr("viewBox","0 0 "+w+" "+h);projection.fitExtent([[8,18],[w-8,h-18]],{type:"Sphere"});root.select(".ocean").attr("d",path({type:"Sphere"}));grid.attr("d",path(d3.geoGraticule10()));lands.attr("d",path);svg.call(zoom.transform,d3.zoomIdentity)}
+const pct=n=>n.toLocaleString("pl-PL",{minimumFractionDigits:1,maximumFractionDigits:1})+"%";
+const colors=["#10161e","#685e4e","#a7b49b"];
+function color(s){return s<.5?d3.interpolateRgb(colors[0],colors[1])(s*2):d3.interpolateRgb(colors[1],colors[2])((s-.5)*2)}
+function render(){
+$("year").textContent=year;$("slider").value=year;
+let ev=events[0];for(const e of events){if(e[0]>year)break;ev=e}$("period").textContent="Wydarzenie · "+ev[0];$("event").textContent=ev[1];$("desc").textContent=ev[2];
+let known=0,areas=Object.fromEntries(Object.keys(empires).map(k=>[k,0]));
+lands.attr("fill",f=>{const k=id(f),s=score(k),[e,w]=active(k);known+=f.area*s;if(e)areas[e]+=f.area*w;let base=mode==="colonies"?"#26323d":color(s);return mode!=="knowledge"&&e?d3.interpolateRgb(base,empires[e][1])(w):base});
+$("pct").textContent=pct(known/total*100);$("panel").hidden=mode==="knowledge";
+$("list").replaceChildren();
+for(const k of Object.keys(areas).sort((a,b)=>areas[b]-areas[a])){const [name,c]=empires[k],v=areas[k]/total*100;const row=document.createElement("div");row.className="row";row.innerHTML='<span class="chip"><i class="dot" style="background:'+c+'"></i>'+name+'</span><b>'+pct(v)+'</b>';const track=document.createElement("div");track.className="track";const bar=document.createElement("div");bar.className="bar";bar.style.background=c;bar.style.width=Math.min(100,v*3)+"%";track.append(bar);$("list").append(row,track)}
+}
+function legend(){const items=mode==="colonies"?Object.values(empires):[["Nieznane",colors[0]],["Ze słyszenia",colors[1]],["Znane",colors[2]],...(mode==="both"?[["Kolonie: kolory mocarstw","#ff9954"]]:[])];$("legend").replaceChildren();for(const [n,c] of items){const el=document.createElement("span");el.className="chip";el.innerHTML='<i class="dot" style="background:'+c+'"></i>'+n;$("legend").append(el)}}
+const names={"643":"Rosja","076":"Brazylia","356":"Indie","840":"USA","124":"Kanada","360":"Indonezja","250":"Francja","724":"Hiszpania","826":"Wielka Brytania","620":"Portugalia","528":"Holandia","012":"Algieria","036":"Australia"};
+lands.on("click",(e,f)=>{const [emp]=active(id(f));$("tip").textContent=(names[id(f)]||f.properties.name)+" · "+(mode==="colonies"?"":("Znajomość: "+pct(score(id(f))*100)+" · "))+(mode!=="knowledge"&&emp?empires[emp][0]:"Brak przypisania kolonialnego");$("tip").hidden=false});
+$("plus").onclick=()=>svg.call(zoom.scaleBy,1.5);$("minus").onclick=()=>svg.call(zoom.scaleBy,1/1.5);$("reset").onclick=()=>svg.call(zoom.transform,d3.zoomIdentity);
+function stop(){playing=false;cancelAnimationFrame(raf);last=0;carry=0;$("play").textContent="▶ Play"}
+function frame(t){if(!playing)return;if(!last)last=t;carry+=Math.min(t-last,250)*speed/1000;last=t;let steps=Math.floor(carry);if(steps){carry-=steps;year=Math.min(1972,year+steps);render();if(year===1972){stop();return}}raf=requestAnimationFrame(frame)}
+$("play").onclick=()=>{if(playing){stop();return}if(year===1972)year=800;playing=true;last=0;carry=0;$("play").textContent="Ⅱ Pauza";render();raf=requestAnimationFrame(frame)};
+$("slider").oninput=e=>{year=+e.target.value;$("tip").hidden=true;render()};
+$("mode").onchange=e=>{mode=e.target.value;$("tip").hidden=true;legend();render()};
+$("speed").onchange=e=>speed=+e.target.value;
+document.addEventListener("visibilitychange",()=>{if(document.hidden)stop()});
+resize();legend();render();$("load").hidden=true;new ResizeObserver(resize).observe($("map"));
+}catch(e){$("load").textContent="Nie udało się załadować mapy. Sprawdź internet i odśwież stronę.";console.error(e)}
+})();
+</script></body></html>
