@@ -12,7 +12,7 @@
 <div class="settings"><label for="speed">Prędkość</label><select id="speed"><option value="1">1×</option><option value="5" selected>5×</option><option value="15">15×</option></select><button id="share">Udostępnij widok</button><button id="compareBtn" aria-expanded="false">Porównaj lata</button><span id="status" role="status" class="muted"></span></div>
 <div class="searchbar"><input id="search" type="search" placeholder="Szukaj kraju, np. Indie" aria-label="Szukaj kraju"></div><div id="results" class="results"></div></section>
 <section id="compare" class="compare" hidden><div class="glass"><h3>Rok A <input id="a" type="number" min="800" max="1972" value="1492"></h3><div class="map"><svg id="svgA"></svg></div></div><div class="glass"><h3>Rok B <input id="b" type="number" min="800" max="1972" value="1914"></h3><div class="map"><svg id="svgB"></svg></div></div><small>Przybliżanie i przesuwanie map porównawczych jest zsynchronizowane.</small></section>
-<footer><details><summary>Metodologia i źródła</summary>To model edukacyjny, nie pomiar wiedzy ani rekonstrukcja historycznych granic. Kolor oznacza przybliżony stopień obecności informacji w europejskich ośrodkach wiedzy, nie pierwsze poznanie danego miejsca przez ludzi. Informacje docierały nierównomiernie; współczesne granice są uproszczeniem. Wartości interpolowane są między ręcznie dobranymi punktami. Powierzchnia liczona na sferze bez Antarktydy. Linie wypraw są schematyczne, nie stanowią dokładnych dzienników nawigacyjnych. Mapa: <a href="https://github.com/topojson/world-atlas">World Atlas</a>. Kontekst: <a href="https://www.britannica.com/">Britannica</a>.</details></footer>
+<footer><details><summary>Metodologia i źródła</summary>To model edukacyjny, nie pomiar wiedzy ani rekonstrukcja historycznych granic. Mapa pokazuje historyczne jednostki polityczne i kulturowe z projektu Historical Basemaps; dla lat bez osobnego przekroju używany jest najbliższy dostępny rok. Granice przednowoczesne są często przybliżone, nakładają się i bywają sporne. Nie należy traktować ich jako precyzyjnych granic prawnych. Linie wypraw są schematyczne, nie stanowią dokładnych dzienników nawigacyjnych. Źródło granic: <a href="https://github.com/aourednik/historical-basemaps">Historical Basemaps (GPL-3.0)</a>. Kontekst: <a href="https://www.britannica.com/">Britannica</a>.</details></footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script><script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 <script>
@@ -56,23 +56,46 @@ const names=new Intl.DisplayNames(["pl"],{type:"region",fallback:"none"});
 // ISO numeric -> alpha-2 for Polish display names.
 const iso="004 AF 008 AL 012 DZ 024 AO 032 AR 036 AU 040 AT 050 BD 056 BE 068 BO 076 BR 124 CA 152 CL 156 CN 170 CO 192 CU 203 CZ 208 DK 218 EC 231 ET 246 FI 250 FR 276 DE 300 GR 304 GL 356 IN 360 ID 364 IR 368 IQ 372 IE 380 IT 392 JP 398 KZ 404 KE 410 KR 484 MX 496 MN 504 MA 528 NL 554 NZ 578 NO 586 PK 604 PE 608 PH 616 PL 620 PT 643 RU 682 SA 710 ZA 724 ES 752 SE 756 CH 764 TH 792 TR 804 UA 818 EG 826 GB 840 US 858 UY 862 VE 704 VN 554 NZ 792 TR 246 FI 352 IS 372 IE 276 DE 788 TN 231 ET 566 NG 288 GH 686 SN 180 CD 504 MA 682 SA 496 MN 410 KR 408 KP 764 TH 104 MM 116 KH 418 LA 050 BD 524 NP 144 LK 586 PK 050 BD 050 BD".split(" ");
 const codes=new Map();for(let i=0;i<iso.length;i+=2)codes.set(iso[i],iso[i+1]);
-function name(f){return names.of(codes.get(key(f))||"ZZ")?.replace("Nieznany region",f.properties.name)||f.properties.name}
+function name(f){return f.properties.NAME||"Nieznany obszar"}
+function territoryColor(f){
+ const subject=(f.properties.SUBJECTO||f.properties.NAME||"").toLowerCase();
+ let h=0;for(let i=0;i<subject.length;i++)h=(h*31+subject.charCodeAt(i))>>>0;
+ const hue=h%360;return "hsl("+hue+" 32% 48%)";
+}
 function color(s){return s<.5?d3.interpolateRgb("#171e29","#786b53")(s*2):d3.interpolateRgb("#786b53","#afbea2")((s-.5)*2)}
 try{
 if(!window.d3||!window.topojson)throw Error("Biblioteki");
-const res=await fetch("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json");if(!res.ok)throw Error("Mapa");const world=await res.json();
-features=topojson.feature(world,world.objects.countries).features.filter(f=>key(f)!=="010");features.forEach(f=>f.area=d3.geoArea(f));total=d3.sum(features,f=>f.area);
+const HIST="https://raw.githubusercontent.com/aourednik/historical-basemaps/master/";
+const idxRes=await fetch(HIST+"index.json");if(!idxRes.ok)throw Error("Indeks map historycznych");const histIndex=await idxRes.json();
+const histYears=histIndex.years.filter(d=>d.year>=800&&d.year<=1972).sort((a,b)=>a.year-b.year);
+let loadedYear=null,loadingYear=null;
+async function loadHistorical(y){
+ const entry=histYears.reduce((best,d)=>Math.abs(d.year-y)<Math.abs(best.year-y)?d:best,histYears[0]);
+ if(loadedYear===entry.year||loadingYear===entry.year)return;
+ loadingYear=entry.year;
+ const response=await fetch(HIST+"geojson/"+entry.filename);if(!response.ok)throw Error("Nie udało się pobrać mapy "+entry.year);
+ const geo=await response.json();
+ features=geo.features.filter(f=>f.geometry&&f.properties&&f.properties.NAME);
+ features.forEach(f=>{f.area=d3.geoArea(f);f.properties.name=f.properties.NAME});
+ total=d3.sum(features,f=>f.area);loadedYear=entry.year;loadingYear=null;
+ main.resize();main.paint(year);
+ if(compareMaps)updateCompare();
+ $("status").textContent="Granice historyczne: "+entry.year+" (najbliższy dostępny rok)";
+}
 function makeMap(svgId,interactive=false){
 const svg=d3.select("#"+svgId),root=svg.append("g"),projection=d3.geoNaturalEarth1(),path=d3.geoPath(projection);
 root.append("path").attr("class","ocean").attr("fill","#173a58").attr("stroke","#42617b");
 root.append("path").attr("class","grid").attr("fill","none").attr("stroke","#a3c4dc").attr("stroke-opacity",.12).attr("pointer-events","none");
-const land=root.selectAll(".land").data(features).join("path").attr("class","land");
+let land;
+function updateFeatures(){
+ land=root.selectAll(".land").data(features,f=>f.properties.NAME).join("path").attr("class","land");
+ if(interactive)land.attr("tabindex",0).attr("role","button").attr("aria-label",f=>f.properties.NAME).on("click",(e,f)=>{if(!e.defaultPrevented)show(f)}).on("keydown",(e,f)=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();show(f)}});
+}
 const routeLayer=root.append("g").attr("class","routes");
 const zoom=d3.zoom().scaleExtent([1,8]).on("zoom",e=>{root.attr("transform",e.transform);if(interactive)$("detail").hidden=true;else sync(svgId,e.transform)});
 svg.call(zoom);
-function resize(){const el=svg.node().parentElement,w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;svg.attr("viewBox","0 0 "+w+" "+h);projection.fitExtent([[6,12],[w-6,h-12]],{type:"Sphere"});root.select(".ocean").attr("d",path({type:"Sphere"}));root.select(".grid").attr("d",path(d3.geoGraticule10()));land.attr("d",path);if(interactive)drawRoutes()}
-function paint(y){land.attr("fill",f=>color(score(key(f),y)));if(interactive)drawRoutes()}
-if(interactive){land.attr("tabindex",0).attr("role","button").attr("aria-label",f=>name(f)).on("click",(e,f)=>{if(!e.defaultPrevented)show(f)}).on("keydown",(e,f)=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();show(f)}})}
+function resize(){const el=svg.node().parentElement,w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;svg.attr("viewBox","0 0 "+w+" "+h);projection.fitExtent([[6,12],[w-6,h-12]],{type:"Sphere"});root.select(".ocean").attr("d",path({type:"Sphere"}));root.select(".grid").attr("d",path(d3.geoGraticule10()));updateFeatures();land.attr("d",path);if(interactive)drawRoutes()}
+function paint(y){updateFeatures();land.attr("fill",f=>territoryColor(f));if(interactive)drawRoutes()}
 return {svg,zoom,resize,paint,projection,routeLayer,path,focus(f){const c=projection(d3.geoCentroid(f));const w=svg.node().parentElement.clientWidth,h=svg.node().parentElement.clientHeight;svg.call(zoom.transform,d3.zoomIdentity.translate(w/2,h/2).scale(3).translate(-c[0],-c[1]))}};
 }
 let syncing=false,compareMaps=null;
@@ -99,11 +122,12 @@ function showExpedition(e){$("country").textContent=e.name;$("info").textContent
 function drawRoutes(){const layer=main.routeLayer,visible=expeditions.filter(e=>year>=e.from&&((e.kind==="sea"&&$("showSea").checked)||(e.kind==="land"&&$("showLand").checked)));const data=visible.map(e=>({...e,fraction:Math.max(.02,Math.min(1,(year-e.from+1)/(e.to-e.from+1)))}));const lines=layer.selectAll("path.route").data(data,d=>d.id);lines.exit().remove();lines.enter().append("path").merge(lines).attr("class",d=>"route "+(d.kind==="sea"?"sea":"landroute")).attr("d",d=>main.path({type:"LineString",coordinates:partialRoute(d.places,d.fraction)})).attr("opacity",d=>.35+.65*d.fraction);const pts=layer.selectAll("circle.route-point").data(data,d=>d.id);pts.exit().remove();pts.enter().append("circle").attr("class","route-point").attr("r",4).merge(pts).attr("cx",d=>main.projection(partialRoute(d.places,d.fraction).at(-1))[0]).attr("cy",d=>main.projection(partialRoute(d.places,d.fraction).at(-1))[1]).attr("fill",d=>d.kind==="sea"?"#65d5e8":"#ffc078").attr("pointer-events","all").style("cursor","pointer").on("click",(event,d)=>showExpedition(d))}
 $("showSea").onchange=drawRoutes;$("showLand").onchange=drawRoutes;
 
-function show(f){selected=f;$("country").textContent=name(f);const s=score(key(f),year);$("info").textContent="Szacunkowa znajomość: "+fmt(s)+" · "+(s<.25?"nieznane":s<.75?"ze słyszenia":"znane");$("context").textContent="Kolor przedstawia model regionalny, nie datę odkrycia kraju.";$("detail").hidden=false}
+function show(f){selected=f;$("country").textContent=f.properties.NAME||"Obszar";$("info").textContent="Władza / zwierzchnictwo: "+(f.properties.SUBJECTO||"nieokreślone");$("context").textContent="Precyzja granicy: "+({1:"przybliżona",2:"umiarkowana",3:"ustalona"}[f.properties.BORDERPRECISION]||"nieokreślona")+". Dane historyczne dla wybranego przekroju czasowego.";$("detail").hidden=false}
 function render(){
+loadHistorical(year).catch(e=>{$("status").textContent="Błąd mapy historycznej";console.error(e)});
 $("year").textContent=year;$("slider").value=year;let ev=events[0];for(const e of events){if(e[0]>year)break;ev=e}
 $("period").textContent="Wydarzenie · "+ev[0];$("event").textContent=ev[1];$("desc").textContent=ev[2];
-$("pct").textContent=fmt(d3.sum(features,f=>f.area*score(key(f),year))/total);main.paint(year);if(selected&&!$("detail").hidden)show(selected);
+$("pct").textContent=features.length+" obszarów";main.paint(year);if(selected&&!$("detail").hidden)show(selected);
 }
 function stop(){playing=false;cancelAnimationFrame(raf);last=0;carry=0;$("play").textContent="▶ Play"}
 function frame(t){if(!playing)return;if(!last)last=t;carry+=Math.min(250,t-last)*Number($("speed").value)/1000;last=t;const n=Math.floor(carry);if(n){carry-=n;year=Math.min(1972,year+n);render();if(year===1972){stop();return}}raf=requestAnimationFrame(frame)}
@@ -113,7 +137,7 @@ $("plus").onclick=()=>main.svg.call(main.zoom.scaleBy,1.5);$("minus").onclick=()
 $("close").onclick=()=>{$("detail").hidden=true;selected=null};
 for(const [y,n] of [...events,...expeditions.map(e=>[e.from,e.name])].sort((a,b)=>a[0]-b[0])){const b=document.createElement("button");b.textContent=y+" · "+n;b.onclick=()=>{stop();year=y;render()};$("markers").append(b)}
 const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ł/g,"l");
-$("search").oninput=()=>{const q=norm($("search").value.trim());$("results").replaceChildren();if(!q)return;for(const f of features.filter(f=>norm(name(f)+" "+f.properties.name).includes(q)).slice(0,8)){const b=document.createElement("button");b.textContent=name(f);b.onclick=()=>{main.focus(f);show(f);$("results").replaceChildren();$("search").value=name(f)};$("results").append(b)}};
+$("search").oninput=()=>{const q=norm($("search").value.trim());$("results").replaceChildren();if(!q)return;for(const f of features.filter(f=>norm(f.properties.NAME||"").includes(q)).slice(0,8)){const b=document.createElement("button");b.textContent=f.properties.NAME;b.onclick=()=>{main.focus(f);show(f);$("results").replaceChildren();$("search").value=f.properties.NAME};$("results").append(b)}};
 $("share").onclick=async()=>{const t=d3.zoomTransform(main.svg.node());const p=new URLSearchParams({rok:String(year),z:t.k.toFixed(3),x:t.x.toFixed(1),y:t.y.toFixed(1)});const url=location.origin+location.pathname+"#"+p;try{await navigator.clipboard.writeText(url);$("status").textContent="Skopiowano link"}catch{$("status").textContent=url}};
 $("compareBtn").onclick=()=>{const open=$("compare").hidden;$("compare").hidden=!open;$("compareBtn").setAttribute("aria-expanded",String(open));if(open){if(!compareMaps)compareMaps=[makeMap("svgA"),makeMap("svgB")];updateCompare()}};
 function updateCompare(){if(!compareMaps||$("compare").hidden)return;for(let i=0;i<2;i++){const y=clamp($(i?"b":"a").value);compareMaps[i].resize();compareMaps[i].paint(y)}}
