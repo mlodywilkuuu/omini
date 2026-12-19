@@ -1,7 +1,7 @@
 const SAVE_KEY = "ecommerce-empire-save-v1";
 const initialState = {
   day: 1, hour: 8, paused: false, speed: 1,
-  cash: 500000, revenue: 0, expenses: 0, orders: 0, customers: 0, sellers: 0,
+  cash: 500000, revenue: 0, expenses: 0, orders: 0, customers: 120, sellers: 8,
   reputation: 52, level: 1, xp: 0,
   company: "NovaMarket", country: "Polska", region: "Europa",
   facilities: { warehouses: 0, lockers: 0, vans: 0, hubs: 0 },
@@ -20,7 +20,7 @@ const initialState = {
     {name:"Indie", region:"Azja", population:1430, demand:94, competition:91, cost:520000, unlocked:true, launched:false},
     {name:"Australia", region:"Oceania", population:27, demand:70, competition:69, cost:280000, unlocked:true, launched:false}
   ],
-  log: ["Firma NovaMarket rozpoczęła działalność w Polsce."]
+  log: ["Firma NovaMarket rozpoczęła działalność w Polsce z 8 sprzedawcami i 120 klientami."]
 };
 let state = load();
 let activeTab = "overview";
@@ -54,7 +54,7 @@ function dailyEconomy() {
   const sales=dailyOrders*avgOrder;
   const commission=sales*0.085;
   const shipping=state.facilities.vans* dailyOrders*1.2 + state.facilities.hubs*35;
-  const costs=650+infrastructure+shipping+launched*220;
+  const costs=180+infrastructure+shipping+launched*220;
   state.orders+=dailyOrders; state.revenue+=commission; state.expenses+=costs;
   state.cash+=commission-costs;
   state.customers+=Math.max(1,Math.floor(dailyOrders*0.7*(state.reputation/60)));
@@ -64,7 +64,7 @@ function dailyEconomy() {
   if(state.day%7===0) addLog("Tygodniowy raport: "+num(dailyOrders)+" zamówień, prowizja "+money(commission)+".");
 }
 function startGameLoop(){ setInterval(tick, 2400 / state.speed); }
-function setSpeed(speed){state.speed=speed; render(); notify("Tempo gry: x"+speed);}
+function setSpeed(speed){state.speed=speed;clearInterval(gameTimer);gameTimer=setInterval(gameTick,2400/state.speed);render();notify("Tempo gry: x"+speed);}
 function buy(type) {
   const items={
     warehouses:{label:"Magazyn regionalny",cost:180000,key:"warehouses",desc:"Większa przepustowość składowania i realizacji."},
