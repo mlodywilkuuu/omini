@@ -69,8 +69,14 @@ function dailyEconomy() {
   if(state.cash<0) addLog("Uwaga: ujemne saldo. Ogranicz koszty lub zwiększ sprzedaż.");
   if(state.day%7===0) addLog("Tygodniowy raport: "+num(dailyOrders)+" zamówień, prowizja "+money(commission)+".");
 }
-function startGameLoop(){ setInterval(tick, 2400 / state.speed); }
-function setSpeed(speed){state.speed=speed;clearInterval(gameTimer);gameTimer=setInterval(gameTick,2400/state.speed);render();notify("Tempo gry: x"+speed);}
+function setSpeed(speed){
+  state.speed = speed;
+  if (gameTimer) clearInterval(gameTimer);
+  gameTimer = setInterval(gameTick, 2400 / state.speed);
+  save();
+  render();
+  notify("Tempo gry: x" + speed);
+}
 function buy(type) {
   const items={
     warehouses:{label:"Magazyn regionalny",cost:180000,key:"warehouses",desc:"Większa przepustowość składowania i realizacji."},
@@ -164,7 +170,38 @@ function bind(){
 }
 
 function factories(){return '<div class="welcome-row"><div><div class="eyebrow">PRODUKCJA</div><h2>Fabryki i linie produkcyjne</h2><p>Buduj zakłady i decyduj, co oraz ile mają produkować.</p></div></div><div class="panel"><b>Nowa fabryka · 350 000 zł</b><button class="primary-button" id="build-factory">Zbuduj fabrykę</button></div>'+state.factories.map((f)=>'<div class="panel factory-row"><b>'+f.name+'</b><label>Produkt<select data-factory-product="'+f.id+'"><option value="phone" '+(f.product==="phone"?"selected":"")+' >Smartfon</option><option value="audio" '+(f.product==="audio"?"selected":"")+' >Słuchawki</option><option value="coffee" '+(f.product==="coffee"?"selected":"")+' >Ekspres do kawy</option></select></label><label>Sztuk dziennie<input type="number" min="0" value="'+f.quantity+'" data-factory-qty="'+f.id+'"></label><button class="buy-button" data-save-factory="'+f.id+'">Zapisz</button></div>').join("");}
-function initRealMap(){const el=document.getElementById("real-world-map");if(!el||!window.L)return;if(window.empireMap)window.empireMap.remove();const map=L.map(el).setView([51.9,19.1],5);window.empireMap=map;L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);state.mapObjects.forEach(o=>L.marker([o.lat,o.lng]).addTo(map).bindPopup(o.label));map.on("click",e=>{const type=window.pendingBuild;if(!type){notify("Wybierz obiekt do budowy.");return;}const costs={warehouse:180000,factory:350000,hub:420000,locker:9500};if(state.cash<costs[type]){notify("Za mało środków.");return;}state.cash-=costs[type];state.expenses+=costs[type];state.mapObjects.push({id:"o"+Date.now(),label:({warehouse:"Magazyn",factory:"Fabryka",hub:"Sortownia",locker:"Paczkomat"})[type],lat:e.latlng.lat,lng:e.latlng.lng});if(type==="factory")state.factories.push({id:"f"+Date.now(),name:"Fabryka NovaMarket",product:"phone",quantity:100});save();render();notify("Obiekt zbudowany.");});}
+function initRealMap(){
+  const el = document.getElementById("real-world-map");
+  if (!el) return;
+  if (!window.L) {
+    el.innerHTML = '<div class="map-error"><b>Mapa nie została załadowana.</b><p>Sprawdź połączenie z internetem i odśwież stronę. Mapa korzysta z OpenStreetMap.</p></div>';
+    return;
+  }
+  if (window.empireMap) window.empireMap.remove();
+  const map = window.L.map(el).setView([51.9, 19.1], 5);
+  window.empireMap = map;
+  window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19, attribution: "© OpenStreetMap"
+  }).addTo(map);
+  state.mapObjects.forEach(o => window.L.marker([o.lat, o.lng]).addTo(map).bindPopup(o.label));
+  map.on("click", e => {
+    const type = window.pendingBuild;
+    if (!type) { notify("Najpierw wybierz obiekt do budowy."); return; }
+    const costs = {warehouse:180000, factory:350000, hub:420000, locker:9500};
+    if (state.cash < costs[type]) { notify("Za mało środków."); return; }
+    const id = "o" + Date.now();
+    const label = ({warehouse:"Magazyn",factory:"Fabryka",hub:"Sortownia",locker:"Paczkomat"})[type];
+    state.cash -= costs[type];
+    state.expenses += costs[type];
+    state.mapObjects.push({id,label,lat:e.latlng.lat,lng:e.latlng.lng});
+    if (type === "factory") state.factories.push({id:"f"+Date.now(),name:"Fabryka NovaMarket",product:"phone",quantity:100});
+    window.pendingBuild = null;
+    save();
+    render();
+    notify("Zbudowano: " + label + ".");
+  });
+  setTimeout(() => map.invalidateSize(), 100);
+}
 function gameTick(){if(!state.paused){state.hour++;if(state.hour>=24){state.hour=0;state.day++;dailyEconomy();}save();render();}}
 render();
-let gameTimer=setInterval(gameTick,2400/state.speed);
+let gameTimer = setInterval(gameTick, 2400 / state.speed);
