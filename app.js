@@ -568,14 +568,14 @@ function save(){localStorage.setItem('nvidiaEmpireSave',JSON.stringify(state));n
 function load(){try{const s=JSON.parse(localStorage.getItem('nvidiaEmpireSave'));if(s&&s.companies){Object.assign(state,s);for(const c of all()){c.price=c.price||c.value/(c.shares||1e7);c.shares=c.shares||1e7;c.history=c.history||[];c.volatility=c.volatility||.14;c.subs=c.subs||[];c.source=c.source||'fictional';ensureShareholders(c);}state.news=state.news||[];state.upgrades=state.upgrades||[];state.stores=Array.isArray(state.stores)?state.stores:[];state.nextStoreId=Math.max(1,Number(state.nextStoreId)||1,...state.stores.map(x=>(Number(x.id)||0)+1));for(const c of all())setupCompanyAssets(c);state.chart=(state.chart||[]).map(x=>typeof x==='number'?{value:x,market:1000}:x);return true;}}catch(e){}return false;}
 // Nawigacja obsługiwana osobno, w fazie capture — kliknięcia w ikonę lub tekst też zmieniają widok.
 document.addEventListener('click',e=>{
- const tabButton=e.target.closest('[data-tab]');
+ const target=e.target&&typeof e.target.closest==='function'?e.target:(e.target&&e.target.parentElement?e.target.parentElement:document.body);\n const tabButton=target.closest('[data-tab]');
  if(tabButton){
   e.preventDefault();
   const nextTab=tabButton.getAttribute('data-tab');
   if(nextTab && nextTab!==state.tab){state.tab=nextTab;render();}
   return;
  }
- const b=e.target.closest('button');
+ const b=target.closest('button');
  if(!b)return;
  if(b.dataset.selectStore){state.selectedStoreType=b.dataset.selectStore;render();return;}
  if(b.dataset.editFactory){const [companyId,factoryId]=b.dataset.editFactory.split(':').map(Number);const c=all().find(x=>x.id===companyId),f=c&&(c.factories||[]).find(x=>x.id===factoryId),modal=$('#factory-edit-modal'),form=$('#factory-edit-form');if(c&&f&&modal&&form){form.elements.factoryCompany.value=companyId;form.elements.factoryId.value=factoryId;form.elements.factoryRecipe.value=f.recipe||supplyRecipes[0].output;modal.classList.add('open');}return;}
