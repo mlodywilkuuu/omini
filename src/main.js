@@ -154,5 +154,6 @@ function bind(){
  document.querySelector("#improve")?.addEventListener("click",()=>{if(state.cash<8000){notify("Za mało środków.");return;}state.cash-=8000;state.expenses+=8000;state.reputation=Math.min(100,state.reputation+8);addLog("Poprawiono standard obsługi klienta.");save();render();});
  document.querySelector("#reset")?.addEventListener("click",()=>{if(confirm("Czy na pewno rozpocząć nową grę? Bieżący zapis zostanie usunięty.")){state=structuredClone(initialState);save();render();notify("Rozpoczęto nową grę.");}});
 }
+function gameTick(){if(!state.paused){state.hour++;if(state.hour>=24){state.hour=0;state.day++;dailyEconomy();}save();render();}}
 render();
-setInterval(()=>{if(!state.paused){state.hour++;if(state.hour>=24){state.hour=0;state.day++;dailyEconomy();}save();render();}},2400);
+let gameTimer=setInterval(gameTick,2400/state.speed);
