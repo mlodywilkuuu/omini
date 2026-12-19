@@ -228,7 +228,7 @@ function notify(msg){const t=$('#toast');t.textContent=msg;t.classList.remove('h
 function flow(amount,label){state.cash+=amount;const el=document.createElement('div');el.className='money-pop '+(amount>=0?'plus':'minus');el.textContent=(amount>=0?'+':'−')+money(Math.abs(amount))+' · '+label;$('#money-fx').append(el);setTimeout(()=>el.remove(),1600);}
 function addNews(headline,detail){state.news.unshift({headline,detail,stamp:'R'+state.year+' Q'+state.quarter});state.news=state.news.slice(0,16);log(headline+' — '+detail);}
 function generateCompany(){
- if(all().length>=250)return;
+ if(all().length>=500)return;
  let c;
  const availableReal=realMarketCompanies.filter(item=>sectors.includes(item.sector)&&!all().some(company=>company.ticker===item.ticker));
  if(availableReal.length&&Math.random()<.32){
@@ -240,6 +240,24 @@ function generateCompany(){
   addNews('NOWE IPO: '+name,'Wymyślona spółka debiutuje na giełdzie symulatora. Cena startowa '+money(c.price)+' za akcję.');
  }
  state.companies.push(c);
+}
+function marketEventTick(){
+ const events=[
+  {name:'GLOBALNY BOOM KONSUMENCKI',detail:'Popyt na żywność i dostawy rośnie na głównych rynkach.',move:.035},
+  {name:'KRYZYS ŁAŃCUCHA DOSTAW',detail:'Rosną koszty surowców i logistyki; inwestorzy ostrożniej wyceniają spółki.',move:-.045},
+  {name:'FALA INNOWACJI FOODTECH',detail:'Nowe technologie produkcji poprawiają perspektywy sektora spożywczego.',move:.05},
+  {name:'PRESJA INFLACYJNA',detail:'Wyższe koszty operacyjne obciążają marże firm.',move:-.03},
+  {name:'ODBICIE NA RYNKU',detail:'Poprawa nastrojów inwestorów napędza wyceny spółek.',move:.025}
+ ];
+ const event=pick(events);
+ for(const c of all()){
+  const sectorBoost=/foodtech|konsumencki/i.test(event.name)&&c.sector===sectors[0]?1.25:1;
+  const move=event.move*sectorBoost;
+  c.price=Math.max(.08,c.price*(1+move));c.value=c.price*c.shares;
+  c.history=c.history||[];c.history.push(c.price);c.history=c.history.slice(-30);
+ }
+ state.marketIndex=Math.max(100,state.marketIndex*(1+event.move*.7));
+ addNews(event.name,event.detail+' Wpływ na indeks: '+(event.move>=0?'+':'')+(event.move*70).toFixed(1)+'%.');
 }
 function quote(c){return c.price;}
 function buyShares(id,pct){
@@ -261,7 +279,10 @@ function transferToGroup(company){
  if(roots.length){const parent=roots[0];state.companies=state.companies.filter(x=>x.id!==company.id);parent.subs=parent.subs||[];if(!parent.subs.some(x=>x.id===company.id))parent.subs.push(company);company.parent=parent.id;}
  else {company.parent=null;company.groupHolding=true;}
 }
-function captureCompanyBrands(company){\n const collect=c=>{c.products=c.products||[];for(const p of c.products){const key=c.id+':'+p.id;if(!(state.ownedProducts||[]).some(x=>x.acquisitionKey===key)){state.ownedProducts=state.ownedProducts||[];state.ownedProducts.push({...p,source:c.name,sourceCompanyId:c.id,acquisitionKey:key,acquiredBrand:true,owner:'Twój holding'});}}(c.subs||[]).forEach(collect);};collect(company);addNews('PRZEJĘCIE MAREK',company.name+' — wszystkie marki i produkty spółki oraz jej spółek zależnych przechodzą pod kontrolę holdingu.');\n}\nfunction buyout(id){const c=all().find(x=>x.id===id);if(c)buyShares(id,100-c.owned);}
+function captureCompanyBrands(company){
+ const collect=c=>{c.products=c.products||[];for(const p of c.products){const key=c.id+':'+p.id;if(!(state.ownedProducts||[]).some(x=>x.acquisitionKey===key)){state.ownedProducts=state.ownedProducts||[];state.ownedProducts.push({...p,source:c.name,sourceCompanyId:c.id,acquisitionKey:key,acquiredBrand:true,owner:'Twój holding'});}}(c.subs||[]).forEach(collect);};collect(company);addNews('PRZEJĘCIE MAREK',company.name+' — wszystkie marki i produkty spółki oraz jej spółek zależnych przechodzą pod kontrolę holdingu.');
+}
+function buyout(id){const c=all().find(x=>x.id===id);if(c)buyShares(id,100-c.owned);}
 function sellShares(id,pct){const c=all().find(x=>x.id===id);if(!c||c.owned<=0)return;const amount=Math.min(pct,c.owned),proceeds=c.shares*amount/100*c.price*.975;c.owned-=amount;c.shareholders=c.shareholders||[];c.shareholders.push({name:'Inwestorzy giełdowi',percent:amount});flow(proceeds,'sprzedaż akcji');if(c.owned<50)c.public=true;log('Sprzedano '+amount.toFixed(1)+'% akcji '+c.name+'.');render();}
 function acquireProduct(id,pid){const c=all().find(x=>x.id===id),p=c?.products.find(x=>x.id===pid);if(!p||p.owner)return;const price=p.value*.9;if(price>state.cash){notify('Za mało gotówki.');return;}flow(-price,'zakup produktu');p.owner='Twój holding';state.ownedProducts.push({...p,source:c.name});log('Przejęto produkt '+p.name+' od '+c.name+'.');render();}
 function addCompanyProduct(id){const c=all().find(x=>x.id===id);if(!c||c.owned<50){notify('Potrzebujesz 50% udziałów, aby zarządzać firmą.');return;}const name=prompt('Nazwa nowego produktu:');if(!name||!name.trim())return;const price=Number(prompt('Cena sprzedaży za sztukę (USD):','49'));if(!Number.isFinite(price)||price<=0){notify('Podaj prawidłową cenę.');return;}const p={id:state.nextId++,name:name.trim(),brand:name.trim(),brandId:'BR-'+state.nextId,createdBy:c.name,value:Math.max(1000,price*1000),price,promo:0,owner:null};c.products.push(p);addNews('NOWY PRODUKT',c.name+' wprowadza na rynek: '+p.name+'.');render();}
@@ -333,8 +354,9 @@ function takeLoan(){const amount=25000000;if(state.loan>0){notify('Najpierw spł
 function repayLoan(){if(!state.loan){notify('Brak zadłużenia.');return;}const due=Math.round(state.loan*1.04);if(state.cash<due){notify('Za mało gotówki na spłatę kredytu.');return;}flow(-due,'spłata kredytu');state.loan=0;log('Spłacono kredyt bankowy.');render();}
 function tick(){
  state.tick++;
+ if(state.tick%20===0)marketEventTick();
  // Dynamiczny rynek: wyceny aktualizowane na każdym kroku, a IPO pojawia się regularnie.
- if(state.tick%3===0)generateCompany();
+ if(state.tick%2===0)generateCompany();
  if(state.tick%4===0)for(const company of all())expandCompany(company);
  if(state.tick%8===0)for(const company of all())developCompany(company);
  for(const company of all()){autoSupplyInvestment(company);supplyChainTick(company);workforceTick(company);}
@@ -349,7 +371,8 @@ function tick(){
   c.revenue=Math.max(1000,c.revenue*(1+c.growth/100*.18+(Math.random()-.45)*.012));
   c.history=c.history||[];c.history.push(c.price);c.history=c.history.slice(-30);
   marketMove+=change;
-  for(const p of c.products){if(!p.owner)p.value*=1.008;c.revenue+=Math.max(0,(p.price||49)*120*(1-(p.promo||0)/100));}\n  if(state.tick%12===0&&c.products.length<8){const productName=pick(products);if(!c.products.some(p=>p.name===productName)){const brand={id:state.nextId++,name:productName,brand:productName+' by '+c.name,brandId:'BR-'+state.nextId,createdBy:c.name,value:rand(1,8)*1e6,price:rand(15,130),promo:0,owner:null};c.products.push(brand);addNews('NOWA MARKA / PRODUKT',c.name+' wprowadza na rynek nową markę: '+brand.brand+'.');}}
+  for(const p of c.products){if(!p.owner)p.value*=1.008;c.revenue+=Math.max(0,(p.price||49)*120*(1-(p.promo||0)/100));}
+  if(state.tick%12===0&&c.products.length<8){const productName=pick(products);if(!c.products.some(p=>p.name===productName)){const brand={id:state.nextId++,name:productName,brand:productName+' by '+c.name,brandId:'BR-'+state.nextId,createdBy:c.name,value:rand(1,8)*1e6,price:rand(15,130),promo:0,owner:null};c.products.push(brand);addNews('NOWA MARKA / PRODUKT',c.name+' wprowadza na rynek nową markę: '+brand.brand+'.');}}
   if(c.owned>0)dividend+=c.revenue*c.profitMargin*c.dividend*c.owned/100;
   if(c.parent){const parentCompany=all().find(x=>x.id===c.parent);if(parentCompany){const intercompany=Math.max(0,c.revenue*c.profitMargin*.12);parentCompany.revenue+=intercompany*.04;parentCompany.treasury=(parentCompany.treasury||0)+intercompany;}}
  }
