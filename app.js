@@ -57,7 +57,7 @@ function buildRetailerFor(c){
  if(state.cash<cost){notify('Za mało gotówki na sieć handlową (650 000 USD).');return;}
  flow(-cost,'budowa sieci handlowych');const id=state.nextId++;
  c.retailers.push({id,name:c.name+' Retailer #'+(c.retailers.length+1),city:city[0],country:market.country,lat:city[1],lng:city[2],revenue:rand(90000,180000),stock:{},stockCapacity:500});
- addNews('NOWA RESTAURACJA',c.name+' buduje sieć handlową w '+city[0]+'.');save();render();
+ addNews('NOWY KONTRAKT HANDLOWY',c.name+' buduje sieć handlową w '+city[0]+'.');save();render();
 }
 function buildLogisticsFor(c){
  setupSupply(c);const markets=companyMarkets(c);if(!markets.length)return;
@@ -156,7 +156,7 @@ function supplyChainTick(c){
  });
  for(const dest of hubs){
   const localRetailers=retailers.filter(r=>r.country===dest.country);
-  for(const good of ['Burgery','Frytki','Bułki','Zestawy warzywne']){
+  for(const good of ['Czekolada mleczna','Frytki','Bułki','Zestawy warzywne']){
    const targetStock=Math.max(150,localRetailers.length*120),current=dest.stock?.[good]||0;
    if(current>=targetStock)continue;
    const source=hubs.filter(h=>h.id!==dest.id&&(h.stock?.[good]||0)>Math.max(150,retailers.filter(r=>r.country===h.country).length*120))
@@ -197,7 +197,7 @@ function setupCompanyAssets(c){
 function companyMarkets(c){setupCompanyAssets(c);const aliases={'Stany Zjednoczone':'USA','Zjednoczone Emiraty Arabskie':'ZEA','Holandia':'Holandia'};const selected=(c.operatingCountries||[]).map(x=>aliases[x]||x);return c.globalOperations?worldMarkets:worldMarkets.filter(m=>selected.includes(m.country));}
 function expandCompany(c){
  setupSupply(c);const markets=companyMarkets(c);if(!markets.length)return;const m=markets[(c.expansionCursor||0)%markets.length],city=pick(m.cities),cap=Math.max(4,markets.length*4);
- if(c.retailers.length<cap){const revenue=rand(110000,260000);c.retailers.push({id:state.nextId++,name:c.name+' Retailer #'+(c.retailers.length+1),city:city[0],country:m.country,lat:city[1],lng:city[2],revenue,stock:{},stockCapacity:500});c.revenue+=revenue*.18;addNews('NOWA RESTAURACJA',c.name+' otwiera lokal w '+city[0]+' ('+m.country+').');}
+ if(c.retailers.length<cap){const revenue=rand(110000,260000);c.retailers.push({id:state.nextId++,name:c.name+' Retailer #'+(c.retailers.length+1),city:city[0],country:m.country,lat:city[1],lng:city[2],revenue,stock:{},stockCapacity:500});c.revenue+=revenue*.18;addNews('NOWY KONTRAKT HANDLOWY',c.name+' rozpoczyna sprzedaż przez sieć handlową w '+city[0]+' ('+m.country+').');}
  if(state.tick%12===0&&c.logisticsCenters.length<Math.max(1,markets.length)){const hub=pick(m.cities);c.logisticsCenters.push({id:state.nextId++,name:c.name+' Centrum logistyczne #'+(c.logisticsCenters.length+1),city:hub[0],country:m.country,lat:hub[1],lng:hub[2],capacity:rand(5000,12000),stock:{}});addNews('NOWE CENTRUM LOGISTYCZNE',c.name+' uruchamia centrum w '+hub[0]+'.');}
  c.expansionCursor=((c.expansionCursor||0)+1)%markets.length;
 }
@@ -412,8 +412,8 @@ function mapPage(){
  const companies=all(),count=key=>companies.reduce((n,c)=>n+(Array.isArray(c[key])?c[key].length:0),0);
  const names={retailer:'Sieć handlowa',center:'Centrum dystrybucji',factory:'Fabryka'};
  const costs={retailer:'650 000',center:'3 200 000',factory:'8 500 000'};
- const factoryRows=companies.flatMap(c=>(c.factories||[]).map(f=>'<article class="company-card"><div><div class="company-name">'+f.name+'</div><div class="company-meta">'+c.name+' · '+(f.city||'lokalizacja nieznana')+', '+(f.country||'')+' · Produkcja: '+(f.recipe||f.brandProductName||'Burgery')+'</div></div><div class="company-actions"><button class="btn primary" data-edit-factory="'+c.id+':'+f.id+'">Edytuj produkcję i dostawy</button></div></article>')).join('');
- return '<div class="section-head"><div><h2>Mapa budowy — OpenStreetMap</h2><p>Wybierz spółkę i rodzaj obiektu, a następnie kliknij mapę lub zbuduj w mieście spółki.</p></div><span class="tag green">'+count('retailers')+' RESTAURACJI · '+count('logisticsCenters')+' CENTRÓW · '+count('factories')+' FABRYK</span></div>'+
+ const factoryRows=companies.flatMap(c=>(c.factories||[]).map(f=>'<article class="company-card"><div><div class="company-name">'+f.name+'</div><div class="company-meta">'+c.name+' · '+(f.city||'lokalizacja nieznana')+', '+(f.country||'')+' · Produkcja: '+(f.recipe||f.brandProductName||'Czekolada mleczna')+'</div></div><div class="company-actions"><button class="btn primary" data-edit-factory="'+c.id+':'+f.id+'">Edytuj produkcję i dostawy</button></div></article>')).join('');
+ return '<div class="section-head"><div><h2>Mapa budowy — OpenStreetMap</h2><p>Wybierz spółkę i rodzaj obiektu, a następnie kliknij mapę lub zbuduj w mieście spółki.</p></div><span class="tag green">'+count('retailers')+' SIECI HANDLOWYCH · '+count('logisticsCenters')+' CENTRÓW · '+count('factories')+' FABRYK</span></div>'+
  '<div id="store-map" class="store-map"></div><div class="map-foot"><span>Mapa © OpenStreetMap contributors</span><span>Znaczniki pokazują obiekty wszystkich spółek.</span></div>'+
  '<div class="map-toolbar"><label class="map-choice">Spółka<select id="map-company" '+(!managed.length?'disabled':'')+'>'+managed.map(c=>'<option value="'+c.id+'" '+(selected&&selected.id===c.id?'selected':'')+'>'+c.name+'</option>').join('')+'</select></label>'+
  '<div class="map-types"><button class="store-type '+(type==='retailer'?'selected':'')+'" data-map-type="retailer"><b>🛒 Sieć handlowa</b><small>650 000 USD</small></button><button class="store-type '+(type==='center'?'selected':'')+'" data-map-type="center"><b>🚚 Logistyka</b><small>3 200 000 USD</small></button><button class="store-type '+(type==='factory'?'selected':'')+'" data-map-type="factory"><b>🏭 Fabryka</b><small>8 500 000 USD</small></button></div>'+
@@ -442,7 +442,7 @@ function buildAtMap(lat,lng){
  let location=null,dist=Infinity;
  for(const m of markets)for(const city of m.cities){const d=(city[1]-lat)**2*Math.cos(lat*Math.PI/180)**2+(city[2]-lng)**2;if(d<dist){dist=d;location={country:m.country,city:city[0]};}}
  if(!location){const city=markets[0].cities[0];location={country:markets[0].country,city:city[0]};lat=city[1];lng=city[2];}
- const catalog={retailer:{cost:650000,label:'sieć handlową',headline:'NOWA RESTAURACJA'},center:{cost:3200000,label:'centrum logistyczne',headline:'NOWE CENTRUM LOGISTYCZNE'},factory:{cost:8500000,label:'fabrykę',headline:'NOWA FABRYKA'}};
+ const catalog={retailer:{cost:650000,label:'sieć handlową',headline:'NOWY KONTRAKT HANDLOWY'},center:{cost:3200000,label:'centrum logistyczne',headline:'NOWE CENTRUM LOGISTYCZNE'},factory:{cost:8500000,label:'fabrykę',headline:'NOWA FABRYKA'}};
  const item=catalog[type];if(!item){notify('Wybierz typ budynku z listy.');return;}
  if(state.cash<item.cost){notify('Za mało gotówki. Koszt budowy: '+money(item.cost)+'.');return;}
  let brandProduct=null,rawInput=null;
@@ -481,7 +481,7 @@ function refreshStoreMarkers(){
   setupSupply(c);
   for(const r of c.retailers||[])pin(r.lat,r.lng,'#22c55e',r.name,'<b>'+r.name+'</b><br>Sieć handlowa / jedzenie · '+c.name+'<br>'+r.city+', '+r.country);
   for(const h of c.logisticsCenters||[])pin(h.lat,h.lng,'#38bdf8',h.name,'<b>'+h.name+'</b><br>Logistyka · '+c.name+'<br>'+h.city+', '+h.country);
-  for(const f of c.factories||[])pin(f.lat,f.lng,'#a78bfa',f.name,'<b>'+f.name+'</b><br>Fabryka · '+c.name+'<br>'+f.city+', '+f.country+'<br>Produkcja: '+(f.recipe||f.brandProductName||'Burgery')+'<br><button class="btn primary" data-edit-factory="'+c.id+':'+f.id+'">Edytuj produkcję i dostawy</button>');
+  for(const f of c.factories||[])pin(f.lat,f.lng,'#a78bfa',f.name,'<b>'+f.name+'</b><br>Fabryka · '+c.name+'<br>'+f.city+', '+f.country+'<br>Produkcja: '+(f.recipe||f.brandProductName||'Czekolada mleczna')+'<br><button class="btn primary" data-edit-factory="'+c.id+':'+f.id+'">Edytuj produkcję i dostawy</button>');
   for(const x of c.stores||[])if(x.type!=='supermarket'&&x.type!=='convenience')pin(x.lat,x.lng,'#fb923c',x.name,'<b>'+x.name+'</b><br>'+c.name+'<br>'+x.city+', '+x.country);
  }
  if(!storeMap._initialPinsView&&bounds.length){storeMap._initialPinsView=true;storeMap.fitBounds(bounds,{padding:[35,35],maxZoom:7});}
@@ -583,7 +583,7 @@ document.addEventListener('click',e=>{
  if(b.dataset.selectStore){state.selectedStoreType=b.dataset.selectStore;render();return;}
  if(b.dataset.editFactory){const [companyId,factoryId]=b.dataset.editFactory.split(':').map(Number);const c=all().find(x=>x.id===companyId),f=c&&(c.factories||[]).find(x=>x.id===factoryId),modal=$('#factory-edit-modal'),form=$('#factory-edit-form');if(c&&f&&modal&&form){form.elements.factoryCompany.value=companyId;form.elements.factoryId.value=factoryId;form.elements.factoryRecipe.value=f.recipe||supplyRecipes[0].output;modal.classList.add('open');}return;}
  if(b.hasAttribute('data-close-factory-modal')){const m=$('#factory-edit-modal');if(m)m.classList.remove('open');return;}
- if(b.dataset.mapType){state.mapBuildType=b.dataset.mapType;document.querySelectorAll('[data-map-type]').forEach(x=>x.classList.toggle('selected',x.dataset.mapType===state.mapBuildType));const labels={retailer:'Sieci handlowe / jedzenie',center:'Logistyka',factory:'Fabryka'};const help=$('.map-help');if(help)help.innerHTML='Tryb budowy: <strong>'+labels[state.mapBuildType]+'</strong> · kliknij mapę, aby wybrać lokalizację.';return;}
+ if(b.dataset.mapType){state.mapBuildType=b.dataset.mapType;document.querySelectorAll('[data-map-type]').forEach(x=>x.classList.toggle('selected',x.dataset.mapType===state.mapBuildType));const labels={retailer:'Sieć handlowa',center:'Logistyka',factory:'Fabryka'};const help=$('.map-help');if(help)help.innerHTML='Tryb budowy: <strong>'+labels[state.mapBuildType]+'</strong> · kliknij mapę, aby wybrać lokalizację.';return;}
  if(b.hasAttribute('data-build-nearest')){const c=controlled().find(x=>x.id===+state.mapCompanyId)||controlled()[0];if(!c){notify('Nie masz kontrolowanej spółki. Kup udziały tak, aby mieć minimum 50%, albo utwórz własną spółkę.');return;}const markets=companyMarkets(c);const fallback=worldMarkets.find(m=>m.country==='Polska')||worldMarkets[0];const market=markets[0]||fallback;if(!market||!market.cities||!market.cities.length){notify('Brak lokalizacji budowy w danych gry.');return;}state.mapCompanyId=c.id;buildAtMap(market.cities[0][1],market.cities[0][2]);return;}
  if(b.dataset.buildRetailer){buildRetailerFor(all().find(c=>c.id===+b.dataset.buildRetailer));return;}
  if(b.dataset.gotoMap){state.tab='map';render();return;}
