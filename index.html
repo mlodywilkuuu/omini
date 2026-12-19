@@ -1,151 +1,63 @@
 <!doctype html>
-<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Świat znany Europie — atlas</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#090e16;color:#e5edf5;font:15px system-ui,sans-serif}main{max-width:1800px;margin:auto;padding:14px;display:grid;gap:12px;min-height:100vh;grid-template-rows:auto minmax(420px,1fr) auto auto}.glass{background:#16202de0;border:1px solid #ffffff22;border-radius:15px;backdrop-filter:blur(16px);box-shadow:0 6px 24px #0003}header{display:flex;align-items:center;gap:20px;padding:16px;flex-wrap:wrap}h1,h2,h3,p{margin:0}h1{font-size:clamp(22px,3vw,38px);letter-spacing:-.06em}small,.muted{color:#a7b6c8}.eyebrow{font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:#a7b6c8;font-weight:700}.event{flex:1;min-width:200px;border-left:1px solid #ffffff24;padding-left:16px}.event h2{font-size:19px;margin:4px 0}.event p{font-size:13px;color:#a7b6c8}.stats{display:flex;gap:16px;align-items:center}.year{font-size:clamp(38px,5vw,68px);font-weight:850;color:#ff9954;letter-spacing:-.07em;font-variant-numeric:tabular-nums}.metric b{font-size:24px;display:block}.map{position:relative;overflow:hidden;background:radial-gradient(ellipse,#163a58,#0a1422 75%);border:1px solid #ffffff20;border-radius:15px;min-height:420px}.map svg{width:100%;height:100%;display:block;position:absolute;inset:0;touch-action:none}.land{stroke:#c8d9e266;stroke-width:.55;vector-effect:non-scaling-stroke;cursor:pointer}.land:hover,.land:focus{stroke:white;stroke-width:1.6;outline:none}.route{fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 4px #07111c)}.route.sea{stroke:#65d5e8}.route.landroute{stroke:#ffc078;stroke-dasharray:5 4}.route-point{stroke:#09121d;stroke-width:1.5;vector-effect:non-scaling-stroke}.route-key{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:#c4d2df}.overlay{position:absolute;background:#0d1724ed;border:1px solid #ffffff28;border-radius:12px;padding:12px;backdrop-filter:blur(12px)}#legend{top:10px;left:10px;display:flex;gap:10px;flex-wrap:wrap;max-width:65%;font-size:11px;pointer-events:none}.chip{display:inline-flex;align-items:center;gap:5px}.dot{width:11px;height:11px;border-radius:3px;display:inline-block}.tools{position:absolute;right:10px;top:10px;display:flex;gap:4px}button,select,input[type=search]{background:#1b2838;color:inherit;border:1px solid #ffffff28;border-radius:8px;padding:8px 11px;font:inherit}button,select{cursor:pointer}button:hover{background:#304258}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #ff9954;outline-offset:2px}.controls{padding:14px;display:grid;gap:12px}.timeline,.settings,.searchbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.range{flex:1;min-width:120px}input[type=range]{width:100%;accent-color:#ff9954}.ticks{display:flex;justify-content:space-between;font-size:10px;color:#a7b6c8}.play{background:#ff9954;color:#211308;font-weight:800}.settings{border-top:1px solid #ffffff22;padding-top:10px}.settings label{font-size:12px;color:#a7b6c8}.markers{display:flex;gap:6px;overflow:auto;padding-bottom:3px}.markers button{white-space:nowrap;font-size:12px}.detail{right:10px;bottom:10px;width:min(290px,calc(100% - 20px));font-size:13px}.detail h3{margin:3px 0 8px}.close{float:right;padding:2px 8px}.searchbar{position:relative}.searchbar input{flex:1;min-width:140px}.results{display:grid;gap:4px}.results button{text-align:left}.compare{display:grid;grid-template-columns:1fr 1fr;gap:10px}.compare .map{min-height:280px}.compare h3{padding:8px}.compare input{width:90px}footer{font-size:12px;color:#a7b6c8;line-height:1.6}a{color:#a9cbff}[hidden]{display:none!important}@media(max-width:650px){main{padding:8px;grid-template-rows:auto minmax(420px,1fr) auto auto}header{gap:9px;padding:12px}.event{order:3;flex-basis:100%;border:0;padding:0}.stats{margin-left:auto}.metric b{font-size:18px}#legend{font-size:9px}.compare{grid-template-columns:1fr}.tools button{padding:6px}}
-</style></head><body><main>
-<header class="glass"><div><div class="eyebrow">Atlas · 800–1972</div><h1>ŚWIAT ZNANY EUROPIE</h1><small>Historia wiedzy geograficznej</small></div><section class="event"><div class="eyebrow" id="period"></div><h2 id="event"></h2><p id="desc"></p></section><div class="stats"><div class="year" id="year"></div><div class="metric"><div class="eyebrow">Ląd znany · szacunek</div><b id="pct"></b></div></div></header>
-<section class="map" id="map"><svg id="svg" aria-label="Interaktywna mapa świata"></svg><div class="overlay" id="legend"><span class="chip"><i class="dot" style="background:#171e29"></i>Nieznane</span><span class="chip"><i class="dot" style="background:#786b53"></i>Ze słyszenia</span><span class="chip"><i class="dot" style="background:#afbea2"></i>Znane</span></div>
-<div class="tools"><button id="plus" aria-label="Przybliż">+</button><button id="minus" aria-label="Oddal">−</button><button id="reset" aria-label="Resetuj mapę">⌂</button></div>
-<aside id="detail" class="overlay detail" hidden><button class="close" id="close" aria-label="Zamknij">×</button><div class="eyebrow">Obszar</div><h3 id="country"></h3><p id="info"></p><p id="context" class="muted" style="margin-top:8px"></p></aside><div class="overlay" id="load">Ładowanie mapy…</div></section>
-<section class="glass controls"><div class="timeline"><button id="play" class="play">▶ Play</button><div class="range"><input id="slider" type="range" min="800" max="1972" value="1492" aria-label="Rok"><div class="ticks"><span>800</span><span>1100</span><span>1400</span><span>1700</span><span>1972</span></div></div></div>
-<div class="markers" id="markers" aria-label="Wydarzenia historyczne"></div><div class="settings"><label><input id="showSea" type="checkbox" checked> Wyprawy morskie</label><label><input id="showLand" type="checkbox" checked> Wyprawy lądowe</label><span class="route-key">━━ Morska　┄┄ Lądowa</span></div>
-<div class="settings"><label for="speed">Prędkość</label><select id="speed"><option value="1">1×</option><option value="5" selected>5×</option><option value="15">15×</option></select><button id="share">Udostępnij widok</button><button id="compareBtn" aria-expanded="false">Porównaj lata</button><span id="status" role="status" class="muted"></span></div>
-<div class="searchbar"><input id="search" type="search" placeholder="Szukaj kraju, np. Indie" aria-label="Szukaj kraju"></div><div id="results" class="results"></div></section>
-<section id="compare" class="compare" hidden><div class="glass"><h3>Rok A <input id="a" type="number" min="800" max="1972" value="1492"></h3><div class="map"><svg id="svgA"></svg></div></div><div class="glass"><h3>Rok B <input id="b" type="number" min="800" max="1972" value="1914"></h3><div class="map"><svg id="svgB"></svg></div></div><small>Przybliżanie i przesuwanie map porównawczych jest zsynchronizowane.</small></section>
-<footer><details><summary>Metodologia i źródła</summary>To model edukacyjny, nie pomiar wiedzy ani rekonstrukcja historycznych granic. Mapa pokazuje historyczne jednostki polityczne i kulturowe z projektu Historical Basemaps; dla lat bez osobnego przekroju używany jest najbliższy dostępny rok. Granice przednowoczesne są często przybliżone, nakładają się i bywają sporne. Nie należy traktować ich jako precyzyjnych granic prawnych. Linie wypraw są schematyczne, nie stanowią dokładnych dzienników nawigacyjnych. Źródło granic: <a href="https://github.com/aourednik/historical-basemaps">Historical Basemaps (GPL-3.0)</a>. Kontekst: <a href="https://www.britannica.com/">Britannica</a>.</details></footer>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d16">
+<title>Food Empire — Global Food Group</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app-shell">
+<aside class="sidebar">
+<a class="brand" href="#" data-tab="overview"><span class="brand-mark">F</span><span>FOOD EMPIRE<small>GLOBAL FOOD GROUP</small></span></a>
+<div class="sidebar-label">ZARZĄDZANIE</div>
+<nav class="main-nav">
+<button class="nav active" data-tab="overview"><span>◫</span> Przegląd imperium</button>
+<button class="nav" data-tab="map"><span>⌖</span> Mapa i budowa</button>
+<button class="nav" data-tab="stores"><span>▦</span> Produkcja i logistyka</button>
+<button class="nav" data-tab="market"><span>↗</span> Giełda spółek</button>
+<button class="nav" data-tab="holdings"><span>⌂</span> Grupa kapitałowa</button>
+<button class="nav" data-tab="products"><span>◈</span> Marki i produkty</button>
+</nav>
+<div class="sidebar-label">ROZWÓJ HOLDINGU</div>
+<nav class="main-nav">
+<button class="nav" data-tab="bank"><span>＄</span> Bank i finansowanie</button>
+<button class="nav" data-tab="research"><span>✧</span> Badania i rozwój</button>
+</nav>
+<div class="sidebar-bottom">
+<div class="live-status"><i></i><span>SYMULACJA AKTYWNA</span></div>
+<button id="save" class="sidebar-action">Zapisz grę</button>
+<button id="new-game" class="sidebar-action danger">Nowa gra</button>
+<small class="version">FOOD EMPIRE · EARLY ACCESS</small>
+</div>
+</aside>
+<main class="main-content">
+<header class="topbar">
+<div><div class="eyebrow">GLOBAL FOOD GROUP / HOLDING</div><h1 id="page-title">Przegląd imperium</h1></div>
+<div class="topbar-metrics">
+<div class="top-metric"><small>WARTOŚĆ IMPERIUM</small><strong id="net-worth">—</strong></div>
+<div class="top-metric"><small>GOTÓWKA</small><strong id="cash">—</strong></div>
+<div class="top-metric"><small>PRZYCHÓD GRUPY</small><strong id="revenue">—</strong></div>
+<div class="top-metric"><small>OKRES</small><strong id="sim-date">—</strong></div>
+</div>
+</header>
+<section class="quick-stats">
+<div class="quick-stat"><small>KONTROLOWANE SPÓŁKI</small><b id="company-count">0</b></div>
+<div class="quick-stat"><small>SPÓŁKI NA RYNKU</small><b id="market-count">0</b></div>
+<div class="quick-stat"><small>GLOBALNA SIEĆ</small><b>LIVE</b></div>
+</section>
+<div id="view" class="view-content"></div>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script><script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
-<script>
-(async()=>{
-const $=id=>document.getElementById(id);
-const clamp=y=>Math.max(800,Math.min(1972,Math.round(Number(y)||800)));
-const params=new URLSearchParams(location.hash.slice(1));
-let year=clamp(params.get("rok")||1492),playing=false,raf=0,last=0,carry=0,features=[],total=0,selected=null;
-const regions=[
-["008 020 040 056 070 100 112 191 203 208 233 246 250 276 300 348 352 372 380 428 440 442 470 498 499 528 578 616 620 642 688 703 705 724 752 756 804 807 826",[[800,.96],[1100,1]]],
-["643",[[800,.12],[1300,.3],[1580,.55],[1700,.88],[1900,1]]],
-["012 818 434 504 788 376 275 400 422 760 368 364 792 682 887 512 784 634 414",[[800,.82],[1300,.91],[1500,.97],[1700,1]]],
-["398 417 762 795 860 004 496 156 392 408 410 158",[[800,.23],[1300,.6],[1500,.7],[1650,.91],[1900,1]]],
-["356 586 050 524 064 144 360 458 608 764 104 418 116 704 626",[[800,.4],[1400,.6],[1500,.9],[1800,1]]],
-["686 478 466 854 562 566 288 384 324 624 694 430 768 204 132 270 120 148 140 178 180 266 226 024",[[800,.12],[1400,.3],[1500,.5],[1800,.75],[1910,1]]],
-["231 232 262 706 404 800 834 646 108 508 716 894 454 710 516 072 426 748",[[800,.18],[1400,.31],[1500,.53],[1800,.72],[1910,1]]],
-["124 840 484 304 084 192 332 214 388 780 320 340 222 558 188 591 044 052 308 662 670 659 028 212",[[800,0],[1000,.015],[1491,.015],[1492,.15],[1550,.45],[1750,.75],[1900,.98],[1950,1]]],
-["032 068 076 152 170 218 328 600 604 740 858 862 238",[[800,0],[1491,0],[1500,.16],[1530,.47],[1600,.69],[1800,.9],[1950,1]]],
-["036 554 598 242 090 548 540 258 316 296 584 583 520 580 882 776 798 876",[[800,0],[1500,0],[1606,.21],[1770,.57],[1850,.84],[1950,1]]]];
-const curves=new Map();for(const [ids,c] of regions)for(const k of ids.split(" "))curves.set(k,c);
-const key=f=>String(f.id??"").padStart(3,"0");
-function score(k,y){const c=curves.get(k)||[[800,.35],[1900,1]];if(y<=c[0][0])return c[0][1];for(let i=1;i<c.length;i++){const [b,v]=c[i],[a,u]=c[i-1];if(y<=b)return u+(v-u)*(y-a)/(b-a)}return c.at(-1)[1]}
-const events=[
-[800,"Sieci handlowe","Wiedza dociera do Europy przez handel i przekłady."],
-[1000,"Podróże nordyckie","Skandynawscy żeglarze docierają do Ameryki Północnej."],
-[1271,"Podróż Marco Polo","Relacje z Azji kształtują europejskie wyobrażenia o Dalekim Wschodzie."],
-[1375,"Atlas kataloński","Mapy łączą wiedzę żeglarską i relacje podróżników."],
-[1415,"Zdobycie Ceuty","Portugalia rozpoczyna kolejny etap ekspansji zamorskiej."],
-[1488,"Wyprawa Diasa","Portugalczycy opływają południowy kraniec Afryki."],
-[1492,"Wyprawa Kolumba","Europejskie kontakty z Amerykami wchodzą w nową fazę."],
-[1498,"Vasco da Gama","Wyprawa dociera do Indii drogą morską."],
-[1519,"Opłynięcie świata","Wyprawa Magellana i Elcano rozpoczyna podróż dookoła świata."],
-[1606,"Podróż Janszoona","Europejska wyprawa dokumentuje wybrzeże Australii."],
-[1770,"Podróż Cooka","Cook mapuje wschodnie wybrzeże Australii."],
-[1869,"Kanał Sueski","Nowa droga morska skraca połączenie Europy z Azją."],
-[1911,"Biegun południowy","Wyprawa Amundsena dociera do bieguna południowego."],
-[1957,"Era satelitów","Sputnik rozpoczyna nową epokę obserwacji Ziemi."],
-[1972,"Obserwacja Ziemi","Startuje Landsat 1."]];
-const fmt=n=>(n*100).toLocaleString("pl-PL",{maximumFractionDigits:1,minimumFractionDigits:1})+"%";
-const names=new Intl.DisplayNames(["pl"],{type:"region",fallback:"none"});
-// ISO numeric -> alpha-2 for Polish display names.
-const iso="004 AF 008 AL 012 DZ 024 AO 032 AR 036 AU 040 AT 050 BD 056 BE 068 BO 076 BR 124 CA 152 CL 156 CN 170 CO 192 CU 203 CZ 208 DK 218 EC 231 ET 246 FI 250 FR 276 DE 300 GR 304 GL 356 IN 360 ID 364 IR 368 IQ 372 IE 380 IT 392 JP 398 KZ 404 KE 410 KR 484 MX 496 MN 504 MA 528 NL 554 NZ 578 NO 586 PK 604 PE 608 PH 616 PL 620 PT 643 RU 682 SA 710 ZA 724 ES 752 SE 756 CH 764 TH 792 TR 804 UA 818 EG 826 GB 840 US 858 UY 862 VE 704 VN 554 NZ 792 TR 246 FI 352 IS 372 IE 276 DE 788 TN 231 ET 566 NG 288 GH 686 SN 180 CD 504 MA 682 SA 496 MN 410 KR 408 KP 764 TH 104 MM 116 KH 418 LA 050 BD 524 NP 144 LK 586 PK 050 BD 050 BD".split(" ");
-const codes=new Map();for(let i=0;i<iso.length;i+=2)codes.set(iso[i],iso[i+1]);
-function name(f){return f.properties.NAME||"Nieznany obszar"}
-function territoryColor(f){
- const subject=(f.properties.SUBJECTO||f.properties.NAME||"").toLowerCase();
- let h=0;for(let i=0;i<subject.length;i++)h=(h*31+subject.charCodeAt(i))>>>0;
- const hue=h%360;return "hsl("+hue+" 32% 48%)";
-}
-function color(s){return s<.5?d3.interpolateRgb("#171e29","#786b53")(s*2):d3.interpolateRgb("#786b53","#afbea2")((s-.5)*2)}
-try{
-if(!window.d3||!window.topojson)throw Error("Biblioteki");
-const HIST="https://raw.githubusercontent.com/aourednik/historical-basemaps/master/";
-const idxRes=await fetch(HIST+"index.json");if(!idxRes.ok)throw Error("Indeks map historycznych");const histIndex=await idxRes.json();
-const histYears=histIndex.years.filter(d=>d.year>=800&&d.year<=1972).sort((a,b)=>a.year-b.year);
-let loadedYear=null,loadingYear=null;
-async function loadHistorical(y){
- const entry=histYears.reduce((best,d)=>Math.abs(d.year-y)<Math.abs(best.year-y)?d:best,histYears[0]);
- if(loadedYear===entry.year||loadingYear===entry.year)return;
- loadingYear=entry.year;
- const response=await fetch(HIST+"geojson/"+entry.filename);if(!response.ok)throw Error("Nie udało się pobrać mapy "+entry.year);
- const geo=await response.json();
- features=geo.features.filter(f=>f.geometry&&f.properties&&f.properties.NAME);
- features.forEach(f=>{f.area=d3.geoArea(f);f.properties.name=f.properties.NAME});
- total=d3.sum(features,f=>f.area);loadedYear=entry.year;loadingYear=null;
- main.resize();main.paint(year);
- if(compareMaps)updateCompare();
- $("status").textContent="Granice historyczne: "+entry.year+" (najbliższy dostępny rok)";
-}
-function makeMap(svgId,interactive=false){
-const svg=d3.select("#"+svgId),root=svg.append("g"),projection=d3.geoNaturalEarth1(),path=d3.geoPath(projection);
-root.append("path").attr("class","ocean").attr("fill","#173a58").attr("stroke","#42617b");
-root.append("path").attr("class","grid").attr("fill","none").attr("stroke","#a3c4dc").attr("stroke-opacity",.12).attr("pointer-events","none");
-let land;
-function updateFeatures(){
- land=root.selectAll(".land").data(features,f=>f.properties.NAME).join("path").attr("class","land");
- if(interactive)land.attr("tabindex",0).attr("role","button").attr("aria-label",f=>f.properties.NAME).on("click",(e,f)=>{if(!e.defaultPrevented)show(f)}).on("keydown",(e,f)=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();show(f)}});
-}
-const routeLayer=root.append("g").attr("class","routes");
-const zoom=d3.zoom().scaleExtent([1,8]).on("zoom",e=>{root.attr("transform",e.transform);if(interactive)$("detail").hidden=true;else sync(svgId,e.transform)});
-svg.call(zoom);
-function resize(){const el=svg.node().parentElement,w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;svg.attr("viewBox","0 0 "+w+" "+h);projection.fitExtent([[6,12],[w-6,h-12]],{type:"Sphere"});root.select(".ocean").attr("d",path({type:"Sphere"}));root.select(".grid").attr("d",path(d3.geoGraticule10()));updateFeatures();land.attr("d",path);if(interactive)drawRoutes()}
-function paint(y){updateFeatures();land.attr("fill",f=>territoryColor(f));if(interactive)drawRoutes()}
-return {svg,zoom,resize,paint,projection,routeLayer,path,focus(f){const c=projection(d3.geoCentroid(f));const w=svg.node().parentElement.clientWidth,h=svg.node().parentElement.clientHeight;svg.call(zoom.transform,d3.zoomIdentity.translate(w/2,h/2).scale(3).translate(-c[0],-c[1]))}};
-}
-let syncing=false,compareMaps=null;
-function sync(id,t){if(syncing||!compareMaps)return;syncing=true;const m=id==="svgA"?compareMaps[1]:compareMaps[0];m.svg.call(m.zoom.transform,t);syncing=false}
-const main=makeMap("svg",true);
-
-const expeditions=[
-{id:"polo",name:"Marco Polo",kind:"land",from:1271,to:1295,places:[[12.5,41.9],[19,43],[29,41],[39,37],[45,35],[55,27],[67,25],[75,30],[80,35],[87,43],[103,34]],note:"Podróż z Wenecji przez Azję Centralną do Chin; trasa łączyła odcinki lądowe i morskie."},
-{id:"dias",name:"Bartolomeu Dias",kind:"sea",from:1487,to:1488,places:[[-9,38],[-10,30],[-5,15],[5,-5],[15,-25],[18,-34]],note:"Opłynięcie południowego krańca Afryki."},
-{id:"columbus",name:"Krzysztof Kolumb",kind:"sea",from:1492,to:1493,places:[[-6,37],[-20,28],[-35,25],[-50,24],[-68,25],[-74,20]],note:"Pierwsza wyprawa Kolumba przez Atlantyk; dotarcie do Karaibów."},
-{id:"gama",name:"Vasco da Gama",kind:"sea",from:1497,to:1499,places:[[-9,38],[-12,20],[-5,5],[5,-10],[15,-30],[35,-35],[45,-15],[50,5],[57,15],[67,20],[73,15]],note:"Morska droga z Portugalii do Indii wokół Przylądka Dobrej Nadziei."},
-{id:"magellan",name:"Magellan / Elcano",kind:"sea",from:1519,to:1522,places:[[-9,38],[-25,25],[-40,5],[-50,-20],[-67,-45],[-75,-52],[-78,-30],[-80,0],[-100,10],[-125,5],[140,-5],[125,-8],[110,-8],[80,5],[50,15],[20,25],[-5,36]],note:"Pierwsza wyprawa dookoła świata. Magellan zginął na Filipinach; ekspedycję zakończył Juan Sebastián Elcano."},
-{id:"janszoon",name:"Willem Janszoon",kind:"sea",from:1605,to:1606,places:[[115,-8],[125,-12],[132,-16],[137,-16]],note:"Holenderska wyprawa, która dotarła do wybrzeży Australii."},
-{id:"tasman",name:"Abel Tasman",kind:"sea",from:1642,to:1644,places:[[105,-7],[115,-20],[130,-35],[145,-43],[150,-42],[165,-45],[172,-41],[178,-39]],note:"Wyprawy przez południowy Pacyfik; europejska dokumentacja Tasmanii i Nowej Zelandii."},
-{id:"cook1",name:"James Cook · I wyprawa",kind:"sea",from:1768,to:1771,places:[[-5,50],[-20,30],[-35,0],[-25,-35],[-10,-45],[20,-40],[70,-35],[115,-20],[150,-35],[172,-42]],note:"Tahiti, kartowanie Nowej Zelandii i wschodniej Australii."},
-{id:"cook2",name:"James Cook · II wyprawa",kind:"sea",from:1772,to:1775,places:[[-5,50],[-20,20],[-30,-30],[-40,-55],[-10,-65],[40,-55],[80,-45],[120,-35],[170,-45]],note:"Wyprawa daleko na południe w poszukiwaniu hipotetycznego kontynentu."},
-{id:"cook3",name:"James Cook · III wyprawa",kind:"sea",from:1776,to:1780,places:[[-5,50],[-20,35],[-40,10],[-155,20],[-160,55],[-150,65],[-130,55],[-160,20],[170,-10],[150,-20]],note:"Badania północnego Pacyfiku i poszukiwanie Przejścia Północno-Zachodniego."},
-{id:"lewis",name:"Lewis i Clark",kind:"land",from:1804,to:1806,places:[[-90,38],[-96,41],[-102,45],[-110,45],[-116,46],[-123,46]],note:"Ekspedycja lądowa przez dorzecze Missouri do wybrzeża Pacyfiku."},
-{id:"livingstone",name:"David Livingstone",kind:"land",from:1852,to:1873,places:[[18,-33],[25,-20],[28,-15],[29,-10],[30,-5],[29,0],[32,5]],note:"Wyprawy i badania wnętrza Afryki, Zambezi i regionu Wielkich Jezior."},
-{id:"stanley",name:"Henry Morton Stanley",kind:"land",from:1874,to:1877,places:[[30,-2],[28,-5],[25,-5],[22,-3],[18,-5],[15,-5],[12,-5]],note:"Przeprawa przez Afrykę Środkową i badania biegu rzeki Kongo."}
-];
-function partialRoute(points,f){const n=(points.length-1)*f,i=Math.floor(n),out=points.slice(0,Math.min(i+1,points.length));if(i<points.length-1&&n-i>0)out.push(d3.geoInterpolate(points[i],points[i+1])(n-i));return out.length>1?out:points.slice(0,2)}
-function showExpedition(e){$("country").textContent=e.name;$("info").textContent=e.from+"–"+e.to+" · "+(e.kind==="sea"?"Wyprawa morska":"Wyprawa lądowa");$("context").textContent=e.note;$("detail").hidden=false;selected=null}
-function drawRoutes(){const layer=main.routeLayer,visible=expeditions.filter(e=>year>=e.from&&((e.kind==="sea"&&$("showSea").checked)||(e.kind==="land"&&$("showLand").checked)));const data=visible.map(e=>({...e,fraction:Math.max(.02,Math.min(1,(year-e.from+1)/(e.to-e.from+1)))}));const lines=layer.selectAll("path.route").data(data,d=>d.id);lines.exit().remove();lines.enter().append("path").merge(lines).attr("class",d=>"route "+(d.kind==="sea"?"sea":"landroute")).attr("d",d=>main.path({type:"LineString",coordinates:partialRoute(d.places,d.fraction)})).attr("opacity",d=>.35+.65*d.fraction);const pts=layer.selectAll("circle.route-point").data(data,d=>d.id);pts.exit().remove();pts.enter().append("circle").attr("class","route-point").attr("r",4).merge(pts).attr("cx",d=>main.projection(partialRoute(d.places,d.fraction).at(-1))[0]).attr("cy",d=>main.projection(partialRoute(d.places,d.fraction).at(-1))[1]).attr("fill",d=>d.kind==="sea"?"#65d5e8":"#ffc078").attr("pointer-events","all").style("cursor","pointer").on("click",(event,d)=>showExpedition(d))}
-$("showSea").onchange=drawRoutes;$("showLand").onchange=drawRoutes;
-
-function show(f){selected=f;$("country").textContent=f.properties.NAME||"Obszar";$("info").textContent="Władza / zwierzchnictwo: "+(f.properties.SUBJECTO||"nieokreślone");$("context").textContent="Precyzja granicy: "+({1:"przybliżona",2:"umiarkowana",3:"ustalona"}[f.properties.BORDERPRECISION]||"nieokreślona")+". Dane historyczne dla wybranego przekroju czasowego.";$("detail").hidden=false}
-function render(){
-loadHistorical(year).catch(e=>{$("status").textContent="Błąd mapy historycznej";console.error(e)});
-$("year").textContent=year;$("slider").value=year;let ev=events[0];for(const e of events){if(e[0]>year)break;ev=e}
-$("period").textContent="Wydarzenie · "+ev[0];$("event").textContent=ev[1];$("desc").textContent=ev[2];
-$("pct").textContent=features.length+" obszarów";main.paint(year);if(selected&&!$("detail").hidden)show(selected);
-}
-function stop(){playing=false;cancelAnimationFrame(raf);last=0;carry=0;$("play").textContent="▶ Play"}
-function frame(t){if(!playing)return;if(!last)last=t;carry+=Math.min(250,t-last)*Number($("speed").value)/1000;last=t;const n=Math.floor(carry);if(n){carry-=n;year=Math.min(1972,year+n);render();if(year===1972){stop();return}}raf=requestAnimationFrame(frame)}
-$("play").onclick=()=>{if(playing){stop();return}if(year===1972)year=800;playing=true;last=0;carry=0;$("play").textContent="Ⅱ Pauza";render();raf=requestAnimationFrame(frame)};
-$("slider").oninput=e=>{year=clamp(e.target.value);render()};
-$("plus").onclick=()=>main.svg.call(main.zoom.scaleBy,1.5);$("minus").onclick=()=>main.svg.call(main.zoom.scaleBy,1/1.5);$("reset").onclick=()=>main.svg.call(main.zoom.transform,d3.zoomIdentity);
-$("close").onclick=()=>{$("detail").hidden=true;selected=null};
-for(const [y,n] of [...events,...expeditions.map(e=>[e.from,e.name])].sort((a,b)=>a[0]-b[0])){const b=document.createElement("button");b.textContent=y+" · "+n;b.onclick=()=>{stop();year=y;render()};$("markers").append(b)}
-const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ł/g,"l");
-$("search").oninput=()=>{const q=norm($("search").value.trim());$("results").replaceChildren();if(!q)return;for(const f of features.filter(f=>norm(f.properties.NAME||"").includes(q)).slice(0,8)){const b=document.createElement("button");b.textContent=f.properties.NAME;b.onclick=()=>{main.focus(f);show(f);$("results").replaceChildren();$("search").value=f.properties.NAME};$("results").append(b)}};
-$("share").onclick=async()=>{const t=d3.zoomTransform(main.svg.node());const p=new URLSearchParams({rok:String(year),z:t.k.toFixed(3),x:t.x.toFixed(1),y:t.y.toFixed(1)});const url=location.origin+location.pathname+"#"+p;try{await navigator.clipboard.writeText(url);$("status").textContent="Skopiowano link"}catch{$("status").textContent=url}};
-$("compareBtn").onclick=()=>{const open=$("compare").hidden;$("compare").hidden=!open;$("compareBtn").setAttribute("aria-expanded",String(open));if(open){if(!compareMaps)compareMaps=[makeMap("svgA"),makeMap("svgB")];updateCompare()}};
-function updateCompare(){if(!compareMaps||$("compare").hidden)return;for(let i=0;i<2;i++){const y=clamp($(i?"b":"a").value);compareMaps[i].resize();compareMaps[i].paint(y)}}
-$("a").onchange=updateCompare;$("b").onchange=updateCompare;
-main.resize();render();$("load").hidden=true;
-if(params.has("z")){const z=Math.max(1,Math.min(8,Number(params.get("z"))||1)),x=Number(params.get("x"))||0,y=Number(params.get("y"))||0;main.svg.call(main.zoom.transform,d3.zoomIdentity.translate(x,y).scale(z))}
-new ResizeObserver(()=>main.resize()).observe($("map"));new ResizeObserver(updateCompare).observe($("compare"));
-document.addEventListener("visibilitychange",()=>{if(document.hidden)stop()});
-}catch(e){$("load").textContent="Nie udało się załadować mapy. Sprawdź połączenie i odśwież stronę.";console.error(e)}
-})();
-</script></body></html>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="money-fx" aria-hidden="true"></div>
+<div id="share-modal" class="modal-backdrop"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
