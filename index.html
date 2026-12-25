@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Mapojazd+ Polska — autobusy live i gra 3D</title>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#050914;color:#eef4ff;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+#map{position:fixed;inset:0;background:#07101f}
+.glass{background:rgba(8,15,32,.88);backdrop-filter:blur(14px);border:1px solid rgba(125,180,255,.22);box-shadow:0 18px 50px rgba(0,0,0,.45)}
+#topbar{position:fixed;z-index:20;left:12px;right:12px;top:12px;display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:18px}
+.logo{font-weight:950;letter-spacing:-.04em;font-size:24px}.logo span{color:#ffb020}.sub{font-size:12px;color:#9db4d6}
+#clock{margin-left:auto;text-align:right;font-weight:900;font-size:20px}#clock small{display:block;color:#9db4d6;font-size:11px;font-weight:600}
+.pill{border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#fff;border-radius:999px;padding:7px 10px;font-size:12px;font-weight:800;white-space:nowrap}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#f43f5e;margin-right:6px}.dot.on{background:#22c55e;box-shadow:0 0 12px #22c55e}
+#panel{position:fixed;z-index:19;left:12px;top:92px;width:360px;max-height:calc(100% - 210px);overflow:auto;border-radius:22px;padding:14px;scrollbar-width:thin}
+#panel h2{margin:12px 0 8px;font-size:15px}.led{background:#020617;border:2px solid #1e293b;border-radius:14px;padding:12px;color:#ffb020;font-family:ui-monospace,Menlo,Consolas,monospace;text-shadow:0 0 8px rgba(255,176,32,.8);letter-spacing:.08em}
+.led .big{font-size:30px;font-weight:950}.led .dest{font-size:17px;font-weight:900;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.led .small{color:#fde68a;font-size:12px;margin-top:4px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.btn{appearance:none;border:1px solid rgba(255,255,255,.14);background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.04));color:#fff;border-radius:13px;padding:10px 11px;font-weight:850;cursor:pointer;font-size:13px}.btn:hover{border-color:#ffb020}.btn.primary{background:linear-gradient(180deg,#ffc233,#f59e0b);color:#111827;border-color:#fbbf24}.btn.active{outline:2px solid #38bdf8}.btn:disabled{opacity:.45;cursor:not-allowed}
+input,select{width:100%;background:#0b1730;color:#fff;border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:10px;font-weight:700}
+.lineList{display:flex;flex-wrap:wrap;gap:7px}.lineBtn{border:0;border-radius:10px;padding:8px 10px;background:#12315e;color:#fff;font-weight:950;cursor:pointer}.lineBtn.sel{background:#ffb020;color:#111}
+.stop{display:flex;gap:9px;align-items:center;padding:7px 0;border-bottom:1px dashed rgba(255,255,255,.09);font-size:13px}.stop b{margin-left:auto;color:#fbbf24}.stop i{width:10px;height:10px;border-radius:50%;background:#38bdf8;flex:0 0 auto}.stop.next{color:#fff;font-weight:900}.stop.done{opacity:.45}
+.note{font-size:12px;line-height:1.45;color:#a9bedd}.warn{color:#fde68a}.good{color:#86efac}.bad{color:#fda4af}
+#hud{position:fixed;z-index:18;right:12px;top:92px;width:250px;border-radius:20px;padding:13px}.stat{display:flex;justify-content:space-between;padding:5px 0;font-size:13px}.stat b{color:#fbbf24}
+#controls{position:fixed;z-index:21;left:50%;transform:translateX(-50%);bottom:12px;display:flex;gap:8px;align-items:center;padding:9px;border-radius:20px;max-width:96vw;overflow-x:auto}
+.mode{font-size:22px;padding:9px 12px}.mode span{display:block;font-size:10px}
+#joy{position:fixed;z-index:22;left:18px;bottom:92px;width:118px;height:118px;border-radius:50%;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.2);touch-action:none}#stick{position:absolute;left:34px;top:34px;width:50px;height:50px;border-radius:50%;background:linear-gradient(180deg,#fbbf24,#f97316);box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#toast{position:fixed;z-index:40;left:50%;top:86px;transform:translateX(-50%) translateY(-16px);opacity:0;pointer-events:none;background:#111827;border:1px solid #f59e0b;color:#fff;padding:12px 16px;border-radius:999px;font-weight:900;transition:.25s;max-width:92vw;text-align:center}#toast.show{opacity:1;transform:translateX(-50%)}
+.marker{position:relative;transform:translate(-50%,-50%);text-align:center;filter:drop-shadow(0 8px 12px rgba(0,0,0,.55));cursor:pointer}.marker .body{margin:auto;display:grid;place-items:center;border:2px solid #fff;color:#111827;font-weight:950}
+.busMarker .body{width:42px;height:30px;border-radius:9px;background:linear-gradient(180deg,#ffd34d,#f59e0b);font-size:15px}.busMarker.door .body{background:#22c55e;color:#fff}.marker .name{margin-top:2px;background:rgba(2,6,23,.82);color:#fff;border-radius:999px;padding:2px 7px;font-size:11px;font-weight:900;white-space:nowrap}
+.playerMarker .body{width:40px;height:40px;border-radius:50%;background:#38bdf8;color:#082f49;font-size:21px}.remoteMarker .body{width:38px;height:38px;border-radius:50%;background:#a78bfa;color:#1e1b4b;font-size:20px}
+#chat{height:92px;overflow:auto;background:rgba(0,0,0,.22);border-radius:12px;padding:8px;font-size:12px}#chat div{margin:3px 0}
+#mobileToggle{display:none}
+@media(max-width:820px){#topbar{left:8px;right:8px;top:8px;padding:8px}.logo{font-size:19px}.sub{display:none}#clock{font-size:16px}.hideM{display:none}
+#panel{left:8px;right:8px;top:auto;bottom:76px;width:auto;max-height:43vh;padding:11px}#panel.closed{max-height:54px;overflow:hidden}#hud{display:none}#mobileToggle{display:block}
+#controls{bottom:8px;left:8px;right:8px;transform:none;justify-content:flex-start}#joy{bottom:190px;left:12px;width:104px;height:104px}#stick{left:29px;top:29px;width:46px;height:46px}}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<header id="topbar" class="glass">
+  <div><div class="logo">MAPO<span>POJAZD+</span></div><div class="sub">Cała Polska • start Białystok • budynki 3D • multiplayer</div></div>
+  <span class="pill hideM" id="feedStatus"><span class="dot"></span>Feed BKM: sprawdzam…</span>
+  <span class="pill" id="mqttStatus"><span class="dot"></span>Multiplayer: łączę…</span>
+  <div id="clock">--:--:--<small>czas Polska</small></div>
+</header>
+
+<aside id="panel" class="glass">
+  <button class="btn" id="mobileToggle" style="width:100%">Panel pojazdu / linie</button>
+  <div class="led"><span class="big" id="ledLine">14</span> <span class="dest" id="ledDest">Zielone Wzgórza</span><div class="small" id="ledSmall">SYMULACJA ROZKŁADOWA • drzwi zamknięte</div></div>
+  <p class="note" id="truthNote">Uczciwie: mapa i budynki są prawdziwe z OpenStreetMap. Autobusy w grze jadą po prawdziwych nazwach przystanków BKM w symulacji zależnej od godziny. Jeśli publiczny feed GTFS-RT zbiorkom.live odpowie z przeglądarki i będzie miał pozycje GPS, pokażę je osobno jako LIVE GPS.</p>
+  <h2>Linie Białystok</h2><div class="lineList" id="lineList"></div>
+  <h2>Następne przystanki</h2><div id="stops"></div>
+  <h2>Akcje</h2>
+  <div class="grid">
+    <button class="btn primary" id="boardBtn">Wsiądź / wysiądź (E)</button>
+    <button class="btn" id="driveBtn">Kieruj autobusem</button>
+    <button class="btn" id="doorBtn">Drzwi (O)</button>
+    <button class="btn" id="ticketBtn">Kup bilet 5 pkt</button>
+    <button class="btn" id="controllerBtn">Rola: pasażer</button>
+    <button class="btn" id="checkBtn">Sprawdź bilety</button>
+    <button class="btn" id="polandBtn">Cała Polska</button>
+    <button class="btn" id="bialystokBtn">Białystok</button>
+    <button class="btn" id="pitchBtn">Widok 3D/2D</button>
+    <button class="btn" id="followBtn">Kamera: podąża</button>
+  </div>
+  <h2>Gracz i pokój multiplayer</h2>
+  <div class="grid"><input id="nick" maxlength="18" placeholder="Nick"><input id="room" maxlength="24" placeholder="Pokój"></div>
+  <p class="note">Link dla kolegi: ten sam adres strony + <b>?room=</b><span id="roomLabel"></span>. Gracze widzą się przez publiczny broker MQTT, bez własnego serwera.</p>
+  <div id="players" class="note">Gracze online: tylko Ty</div>
+  <h2>Czat</h2><div id="chat"></div>
+  <div class="grid" style="margin-top:8px"><input id="chatInput" maxlength="120" placeholder="Wiadomość"><button class="btn" id="chatSend">Wyślij</button></div>
+  <h2>Sterowanie</h2>
+  <p class="note">WASD/strzałki albo joystick. Shift = szybciej. E = wsiadanie, O = drzwi, F = kontrola biletów. Jako kierowca: W gaz, S hamulec, A/D skręt, zatrzymaj się przy przystanku i otwórz drzwi.</p>
+  <p class="note">Źródła: OpenStreetMap/OpenFreeMap, przystanki BKM Białystok, próba feedu zbiorkom.live. Gra nie jest oficjalną aplikacją BKM ani mapojazd.pl.</p>
+</aside>
+
+<section id="hud" class="glass">
+  <div class="stat"><span>Tryb</span><b id="hudMode">pieszo</b></div>
+  <div class="stat"><span>Prędkość</span><b id="hudSpeed">0 km/h</b></div>
+  <div class="stat"><span>Punkty</span><b id="hudPoints">100</b></div>
+  <div class="stat"><span>Bilet</span><b id="hudTicket">brak</b></div>
+  <div class="stat"><span>Pasażerowie</span><b id="hudPass">0</b></div>
+  <div class="stat"><span>Cel GPS</span><b id="hudGoal">—</b></div>
+  <div class="stat"><span>Online</span><b id="hudOnline">1</b></div>
+</section>
+
+<nav id="controls" class="glass">
+  <button class="btn mode active" data-mode="walk">🚶<span>pieszo</span></button>
+  <button class="btn mode" data-mode="car">🚗<span>auto</span></button>
+  <button class="btn mode" data-mode="bike">🚲<span>rower</span></button>
+  <button class="btn mode" data-mode="scooter">🛴<span>hulajnoga</span></button>
+  <button class="btn mode" data-mode="bus">🚌<span>autobus</span></button>
+</nav>
+<div id="joy"><div id="stick"></div></div>
+<div id="toast"></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rad=d=>d*Math.PI/180, deg=r=>r*180/Math.PI;
+function dist(a,b){const R=6371000,dLat=rad(b[1]-a[1]),dLng=rad(b[0]-a[0]),x=Math.sin(dLat/2)**2+Math.cos(rad(a[1]))*Math.cos(rad(b[1]))*Math.sin(dLng/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+function bearing(a,b){const y=Math.sin(rad(b[0]-a[0]))*Math.cos(rad(b[1]));const x=Math.cos(rad(a[1]))*Math.sin(rad(b[1]))-Math.sin(rad(a[1]))*Math.cos(rad(b[1]))*Math.cos(rad(b[0]-a[0]));return (deg(Math.atan2(y,x))+360)%360}
+function move(pos,head,meters){const R=6371000,d=meters/R,br=rad(head),la=rad(pos[1]),lo=rad(pos[0]);const la2=Math.asin(Math.sin(la)*Math.cos(d)+Math.cos(la)*Math.sin(d)*Math.cos(br));const lo2=lo+Math.atan2(Math.sin(br)*Math.sin(d)*Math.cos(la),Math.cos(d)-Math.sin(la)*Math.sin(la2));return [deg(lo2),deg(la2)]}
+function lerpPos(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]}
+function toast(s){const t=$('toast');t.textContent=s;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),3200)}
+function polandNow(){return new Date(new Date().toLocaleString('en-US',{timeZone:'Europe/Warsaw'}))}
+function fmtTime(d){return d.toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
+
+/* Prawdziwe nazwy przystanków BKM; współrzędne są przybliżone do korytarzy ulic,
+   bo statyczny plik nie pobiera całego GTFS. UI oznacza to jako symulację. */
+const LINES=[
+{id:'14',color:'#ffb020',freq:25,from:4.53,to:22.97,stops:[
+['Zielonogórska/Zielone Wzgórza',23.078,53.118],['Hetmańska/Garaże',23.088,53.121],['Klepacka/Lawendowa',23.096,53.117],['Klepacka/Barszczańska',23.102,53.113],['Klepacka',23.108,53.110],['Niewodnicka/Pętla',23.114,53.113],['Meksykańska/Watykańska',23.120,53.117],['Meksykańska/IPN',23.126,53.120],['Nowosielska/Węgierska',23.132,53.123],['Nowosielska/Osiedle KZKS',23.138,53.126],['Elewatorska/Stadion',23.143,53.130],['Elewatorska/PZZ',23.147,53.133],['Elewatorska/Polmos',23.150,53.136],['Elewatorska/Fadom',23.153,53.139],['al. Jana Pawła II/Hotelowa',23.149,53.141],['al. Jana Pawła II/al. Niepodległości',23.154,53.139],['al. Jana Pawła II/Biawar',23.158,53.136],['al. Jana Pawła II/Rzeka Biała',23.161,53.134],['al. Jana Pawła II/Centrum Handlowe',23.164,53.132],['Zwycięstwa/Hetmańska',23.166,53.131],['al. Solidarności/Choroszczańska',23.168,53.130],['Lipowa/Św. Rocha',23.170,53.132],['Malmeda/Zamenhofa',23.171,53.133],['Sienkiewicza/Białówny',23.172,53.134]]},
+{id:'1',color:'#38bdf8',freq:15,from:4.5,to:23.2,stops:[['Bacieczki',23.103,53.145],['al. Jana Pawła II/Bacieczki',23.125,53.143],['al. Jana Pawła II/Pomnik',23.145,53.140],['Zwycięstwa/Hetmańska',23.166,53.131],['Lipowa/Św. Rocha',23.170,53.132],['Rynek Kościuszki',23.169,53.133],['Sienkiewicza/Białówny',23.172,53.134],['Piłsudskiego/Sienkiewicza',23.175,53.132],['Dworzec PKS',23.178,53.130],['Wysockiego',23.190,53.128],['Wasilkowska',23.205,53.132],['Wysoki Stoczek',23.220,53.138]]},
+{id:'10',color:'#22c55e',freq:18,from:4.7,to:23.0,stops:[['Zielone Wzgórza Pętla',23.078,53.118],['Hetmańska/Parking',23.092,53.120],['Klepacka/Wenecka',23.103,53.114],['Meksykańska/IPN',23.126,53.120],['Elewatorska/Polmos',23.150,53.136],['al. Jana Pawła II/Centrum Handlowe',23.164,53.132],['Lipowa/Św. Rocha',23.170,53.132],['Centrum',23.170,53.134],['Bojary',23.178,53.136],['Piasta',23.188,53.139],['Słoneczny Stok',23.198,53.143]]},
+{id:'24',color:'#f472b6',freq:20,from:4.6,to:22.8,stops:[['Starosielce',23.090,53.132],['Nowosielska/Osiedle KZKS',23.138,53.126],['Elewatorska/Stadion',23.143,53.130],['al. Jana Pawła II/Biawar',23.158,53.136],['Zwycięstwa/Hetmańska',23.166,53.131],['Dąbrowskiego',23.169,53.130],['Sienkiewicza/Białówny',23.172,53.134],['Kopernika',23.176,53.137],['Antoniuk',23.184,53.144],['Wierzbowa',23.193,53.150],['Bacieczki',23.180,53.158]]},
+{id:'103',color:'#a78bfa',freq:30,from:5,to:22.5,stops:[['Dworzec Kolejowy',23.150,53.128],['Zwycięstwa/Hetmańska',23.166,53.131],['Lipowa/Św. Rocha',23.170,53.132],['Centrum',23.170,53.134],['Sienkiewicza/Białówny',23.172,53.134],['Piłsudskiego',23.178,53.132],['Branickiego',23.184,53.130],['Dojlidy',23.190,53.118],['Suchowolca',23.196,53.108],['Zawady',23.205,53.098]]},
+{id:'N1',color:'#818cf8',freq:60,from:23,to:28.5,night:true,stops:[['Zielone Wzgórza Pętla',23.078,53.118],['Meksykańska/IPN',23.126,53.120],['Elewatorska/Polmos',23.150,53.136],['Lipowa/Św. Rocha',23.170,53.132],['Sienkiewicza/Białówny',23.172,53.134],['Dworzec PKS',23.178,53.130],['Wysoki Stoczek',23.220,53.138]]}
+];
+for(const L of LINES){L.coords=L.stops.map(s=>[s[1],s[2]]);L.cum=[0];for(let i=1;i<L.coords.length;i++)L.cum.push(L.cum[i-1]+dist(L.coords[i-1],L.coords[i]));L.length=L.cum.at(-1)}
+function posAt(L,d){d=clamp(d,0,L.length);let i=1;while(i<L.cum.length-1&&L.cum[i]<d)i++;const seg=L.cum[i]-L.cum[i-1]||1,t=(d-L.cum[i-1])/seg;return{pos:lerpPos(L.coords[i-1],L.coords[i],t),seg:i-1,next:i,head:bearing(L.coords[i-1],L.coords[i])}}
+
+const MODES={walk:{label:'pieszo',icon:'🚶',speed:22,accel:35},car:{label:'auto',icon:'🚗',speed:125,accel:70},bike:{label:'rower',icon:'🚲',speed:52,accel:45},scooter:{label:'hulajnoga',icon:'🛴',speed:62,accel:55},bus:{label:'autobus',icon:'🚌',speed:72,accel:28}};
+const params=new URLSearchParams(location.search);
+const state={pos:[23.169,53.133],head:0,vel:0,mode:'walk',points:100,ticketUntil:0,role:'passenger',follow:true,pitch3d:true,selectedLine:'14',selectedBus:null,riding:null,driving:null,keys:{},joy:[0,0],last:performance.now()};
+state.id=params.get('id')||Math.random().toString(36).slice(2,10);
+state.room=(params.get('room')||'bialystok-live').replace(/[^\w-]/g,'').slice(0,24)||'bialystok-live';
+state.nick=(params.get('nick')||localStorage.getItem('mp-nick')||('Gracz-'+state.id.slice(0,4))).slice(0,18);
+$('nick').value=state.nick;$('room').value=state.room;$('roomLabel').textContent=state.room;
+
+const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/dark',center:[19.4,52.1],zoom:5.4,pitch:0,bearing:0,attributionControl:{compact:true}});
+map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right');
+map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-right');
+setTimeout(()=>map.flyTo({center:state.pos,zoom:14.6,pitch:58,bearing:-18,duration:2600}),700);
+map.on('dragstart',()=>{if(state.follow){state.follow=false;$('followBtn').textContent='Kamera: wolna'}});
+
+function add3DBuildings(){
+  try{
+    const style=map.getStyle();const src=Object.entries(style.sources).find(([,v])=>v.type==='vector');
+    if(!src||map.getLayer('buildings-3d'))return;
+    const label=style.layers.find(l=>l.type==='symbol')?.id;
+    map.addLayer({id:'buildings-3d',type:'fill-extrusion',source:src[0],'source-layer':'building',minzoom:13,
+      paint:{'fill-extrusion-color':['interpolate',['linear'],['coalesce',['get','render_height'],10],0,'#172554',25,'#1e3a5f',60,'#155e75',120,'#7c3aed'],
+      'fill-extrusion-height':['coalesce',['get','render_height'],10],
+      'fill-extrusion-base':['coalesce',['get','render_min_height'],0],
+      'fill-extrusion-opacity':0.88}},label);
+  }catch(e){console.warn('Budynki 3D niedostępne w tym stylu',e)}
+}
+function addRoutes(){
+  if(map.getSource('routes'))return;
+  map.addSource('routes',{type:'geojson',data:{type:'FeatureCollection',features:LINES.map(L=>({type:'Feature',properties:{id:L.id,color:L.color},geometry:{type:'LineString',coordinates:L.coords}}))}});
+  map.addLayer({id:'routes-glow',type:'line',source:'routes',paint:{'line-color':['get','color'],'line-width':9,'line-opacity':.18}});
+  map.addLayer({id:'routes',type:'line',source:'routes',paint:{'line-color':['get','color'],'line-width':4,'line-opacity':.9}});
+  const stops=[];for(const L of LINES)L.stops.forEach((s,i)=>stops.push({type:'Feature',properties:{name:s[0],line:L.id},geometry:{type:'Point',coordinates:[s[1],s[2]]}}));
+  map.addSource('stops',{type:'geojson',data:{type:'FeatureCollection',features:stops}});
+  map.addLayer({id:'stops',type:'circle',source:'stops',minzoom:11,paint:{'circle-radius':5,'circle-color':'#e0f2fe','circle-stroke-color':'#0284c7','circle-stroke-width':2}});
+  map.on('click','stops',e=>{const p=e.features[0].properties;toast('Przystanek '+p.name+' • linia '+p.line);selectLine(p.line)});
+}
+map.on('load',()=>{add3DBuildings();addRoutes();tryLiveFeed()});
+
+/* --- Autobusy symulowane według godziny --- */
+const NPC_NAMES=['Ola','Kuba','Zosia','Marek','Ania','Piotr','Ewa','Tomek','Iga','Bartek','Maja','Adam'];
+function serviceActive(L,now){let h=now.getHours()+now.getMinutes()/60;if(L.night&&h<5)h+=24;return h>=L.from&&h<=L.to}
+function makePassengers(n){return Array.from({length:n},()=>({name:NPC_NAMES[Math.floor(Math.random()*NPC_NAMES.length)],ticket:Math.random()<0.78,until:Date.now()+Math.random()*20*60000}))}
+const buses=[];
+function buildBuses(){
+  buses.length=0;const now=polandNow();
+  for(const L of LINES){
+    const active=serviceActive(L,now);
+    const count=active?clamp(Math.round(70/L.freq),2,5):1;
+    for(let i=0;i<count;i++){
+      const phase=((now.getHours()*60+now.getMinutes())/L.freq+i/count)%1;
+      buses.push({uid:L.id+'-'+(100+i*7),line:L,dist:phase*L.length,dir:i%2? -1:1,speed:0,dwell:0,doors:false,
+        pos:posAt(L,phase*L.length).pos,head:0,next:1,passengers:makePassengers(4+Math.floor(Math.random()*9)),
+        delay:Math.round(Math.sin(i*2.7+L.id.length)*4),driver:null,marker:null,el:null,scheduledStopAt:Date.now()});
+    }
+  }
+}
+buildBuses();
+function busDestination(b){return b.dir>0?b.line.stops.at(-1)[0]:b.line.stops[0][0]}
+function nearestStopIndex(b){let best=0,bd=1e18;b.line.cum.forEach((d,i)=>{const x=Math.abs(d-b.dist);if(x<bd){bd=x;best=i}});return best}
+function nextStopIndex(b){if(b.dir>0){const i=b.line.cum.findIndex(d=>d>b.dist+5);return i<0?b.line.stops.length-1:i}for(let i=b.line.cum.length-1;i>=0;i--)if(b.line.cum[i]<b.dist-5)return i;return 0}
+function exchangePassengers(b){
+  const leaving=b.passengers.filter(()=>Math.random()<0.28);
+  b.passengers=b.passengers.filter(p=>!leaving.includes(p));
+  const joining=makePassengers(Math.floor(Math.random()*5));
+  b.passengers.push(...joining);
+  if(state.riding===b||state.driving===b)toast('Przystanek: wysiadło '+leaving.length+', wsiadło '+joining.length);
+}
+function updateBus(b,dt){
+  if(state.driving===b)return; // kierowca-gracz steruje ręcznie
+  const now=polandNow(),active=serviceActive(b.line,now);
+  if(b.dwell>0){b.dwell-=dt;b.speed=0;b.doors=b.dwell>0.4;if(b.dwell<=0){b.doors=false;exchangePassengers(b)}}
+  else{
+    b.doors=false;
+    const target=active?13:0; // m/s w symulacji
+    b.speed+=(target-b.speed)*Math.min(1,dt*0.8);
+    b.dist+=b.dir*b.speed*dt;
+    const ni=nextStopIndex(b),stopDist=b.line.cum[ni];
+    if(active&&Math.abs(b.dist-stopDist)<8&&Math.random()<0.92){b.dist=stopDist;b.dwell=4+Math.random()*3;b.doors=true;b.scheduledStopAt=Date.now()+b.delay*60000}
+    if(b.dist>=b.line.length){b.dist=b.line.length;b.dir=-1;b.dwell=6;b.delay=Math.round((Math.random()-0.5)*6)}
+    if(b.dist<=0){b.dist=0;b.dir=1;b.dwell=6;b.delay=Math.round((Math.random()-0.5)*6)}
+  }
+  const p=posAt(b.line,b.dist);b.pos=p.pos;b.head=b.dir>0?p.head:(p.head+180)%360;b.next=nextStopIndex(b);
+}
+function markerEl(cls,body,name){const el=document.createElement('div');el.className='marker '+cls;el.innerHTML='<div class="body"></div><div class="name"></div>';el.querySelector('.body').textContent=body;el.querySelector('.name').textContent=name;return el}
+function ensureBusMarkers(){
+  for(const b of buses){
+    if(!b.marker){b.el=markerEl('busMarker',b.line.id,b.uid);b.marker=new maplibregl.Marker({element:b.el}).setLngLat(b.pos).addTo(map);
+      b.el.onclick=()=>{selectBus(b);map.flyTo({center:b.pos,zoom:15,pitch:state.pitch3d?58:0})}}
+    b.marker.setLngLat(b.pos);b.el.classList.toggle('door',b.doors);
+    b.el.querySelector('.name').textContent=b.uid+(b.doors?' • drzwi':'')+(b.delay?(' • '+(b.delay>0?'+':'')+b.delay+' min'):' • punktualnie');
+  }
+}
+const playerEl=markerEl('playerMarker','🚶',state.nick);
+const playerMarker=new maplibregl.Marker({element:playerEl}).setLngLat(state.pos).addTo(map);
+
+/* --- Panel / linie --- */
+function selectLine(id){state.selectedLine=id;document.querySelectorAll('.lineBtn').forEach(x=>x.classList.toggle('sel',x.dataset.line===id));
+  const b=buses.find(x=>x.line.id===id);if(b)selectBus(b)}
+function selectBus(b){state.selectedBus=b;state.selectedLine=b.line.id;document.querySelectorAll('.lineBtn').forEach(x=>x.classList.toggle('sel',x.dataset.line===b.line.id));renderPanel()}
+for(const L of LINES){const btn=document.createElement('button');btn.className='lineBtn';btn.dataset.line=L.id;btn.textContent=L.id;btn.onclick=()=>{selectLine(L.id);const b=state.selectedBus;if(b)map.flyTo({center:b.pos,zoom:14.5,pitch:state.pitch3d?55:0})};$('lineList').appendChild(btn)}
+function renderPanel(){
+  const b=state.selectedBus||buses[0];if(!b)return;
+  $('ledLine').textContent=b.line.id;$('ledDest').textContent=busDestination(b);
+  const active=serviceActive(b.line,polandNow());
+  $('ledSmall').textContent=(active?'SYMULACJA ROZKŁADOWA':'POZA GODZINAMI KURSOWANIA')+' • autobus '+b.uid+' • '+(b.doors?'DRZWI OTWARTE':'drzwi zamknięte')+' • '+(b.delay===0?'punktualnie':(b.delay>0?'opóźnienie +'+b.delay+' min':'przed czasem '+b.delay+' min'));
+  const ni=nextStopIndex(b);let idx=[];for(let k=0;k<8;k++){const i=ni+b.dir*k;if(i<0||i>=b.line.stops.length)break;idx.push(i)}
+  $('stops').innerHTML=idx.map((i,k)=>{const eta=k===0&&b.dwell>0?'teraz':Math.max(1,Math.round(Math.abs(b.line.cum[i]-b.dist)/650))+' min';
+    return '<div class="stop '+(k===0?'next':'')+'"><i></i><span>'+b.line.stops[i][0]+'</span><b>'+eta+'</b></div>'}).join('')||'<p class="note">Koniec trasy</p>';
+  $('hudPass').textContent=b.passengers.length;
+  const goal=b.line.stops[ni];$('hudGoal').textContent=goal?goal[0].slice(0,22):'—';
+}
+selectLine('14');
+
+/* --- Gracz, tryby, wsiadanie, kierowanie --- */
+function setMode(mode){
+  if(state.driving&&mode!=='bus')return toast('Najpierw oddaj autobus przyciskiem Kieruj');
+  state.mode=mode;document.querySelectorAll('.mode').forEach(x=>x.classList.toggle('active',x.dataset.mode===mode));
+  playerEl.querySelector('.body').textContent=MODES[mode].icon;$('hudMode').textContent=MODES[mode].label;
+}
+document.querySelectorAll('.mode').forEach(btn=>btn.onclick=()=>{if(state.riding&&btn.dataset.mode!=='bus')return toast('Jesteś w autobusie — wysiądź przyciskiem E');setMode(btn.dataset.mode)});
+addEventListener('keydown',e=>{state.keys[e.key.toLowerCase()]=true;
+  if(e.key.toLowerCase()==='e')boardOrExit();
+  if(e.key.toLowerCase()==='o')toggleDoors();
+  if(e.key.toLowerCase()==='f')checkTickets();
+  if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault();
+});
+addEventListener('keyup',e=>state.keys[e.key.toLowerCase()]=false);
+/* joystick */
+(()=>{const joy=$('joy'),stick=$('stick');let id=null;
+  function set(e){const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=(e.clientX-cx)/(r.width/2),dy=(e.clientY-cy)/(r.height/2);const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}state.joy=[dx,-dy];stick.style.transform='translate('+(dx*34)+'px,'+(dy*34)+'px)'}
+  joy.addEventListener('pointerdown',e=>{id=e.pointerId;joy.setPointerCapture(id);set(e)});
+  joy.addEventListener('pointermove',e=>{if(e.pointerId===id)set(e)});
+  const end=e=>{if(e.pointerId===id){id=null;state.joy=[0,0];stick.style.transform=''}};
+  joy.addEventListener('pointerup',end);joy.addEventListener('pointercancel',end);
+})();
+function nearestBus(max=160){let best=null,bd=max;for(const b of buses){const d=dist(state.pos,b.pos);if(d<bd){bd=d;best=b}}return best}
+function boardOrExit(){
+  if(state.driving)return toast('Kierujesz autobusem — oddaj go przyciskiem Kieruj');
+  if(state.riding){
+    if(!state.riding.doors&&state.riding.speed>1)return toast('Poczekaj na przystanek i otwarte drzwi');
+    state.pos=move(state.riding.pos,(state.riding.head+90)%360,12);state.riding=null;setMode('walk');toast('Wysiadłeś');return;
+  }
+  const b=nearestBus(180)||state.selectedBus;
+  if(!b||dist(state.pos,b.pos)>220)return toast('Podejdź bliżej autobusu');
+  if(!b.doors&&b.speed>2)return toast('Autobus jeszcze jedzie — poczekaj na przystanek');
+  state.riding=b;selectBus(b);setMode('bus');
+  toast(Date.now()<state.ticketUntil?'Wsiadłeś. Bilet ważny.':'Wsiadłeś bez biletu! Kup bilet albo ryzykuj mandat.');
+}
+function toggleDrive(){
+  if(state.driving){const b=state.driving;b.driver=null;state.driving=null;state.pos=move(b.pos,(b.head+90)%360,14);setMode('walk');toast('Oddałeś autobus '+b.uid);return}
+  const b=nearestBus(220)||state.selectedBus;
+  if(!b||dist(state.pos,b.pos)>260)return toast('Podejdź do autobusu, żeby przejąć kierowanie');
+  state.riding=null;state.driving=b;b.driver=state.id;b.speed=0;state.pos=b.pos;state.head=b.head;selectBus(b);setMode('bus');
+  toast('Kierujesz linią '+b.line.id+'. W gaz, S hamulec, A/D skręt, O drzwi.');
+}
+function toggleDoors(){
+  const b=state.driving||state.riding||state.selectedBus;if(!b)return;
+  if(state.driving===b){
+    if(Math.abs(b.speed)>1)return toast('Zatrzymaj autobus, żeby otworzyć drzwi');
+    b.doors=!b.doors;
+    if(b.doors){const ni=nearestStopIndex(b),d=Math.abs(b.dist-b.line.cum[ni]);
+      if(d<90){exchangePassengers(b);const late=Math.round((Date.now()-b.scheduledStopAt)/60000);const pts=clamp(15-Math.abs(late)*2,2,15);state.points+=pts;toast('Przystanek '+b.line.stops[ni][0]+' • +'+pts+' pkt za obsługę/punktualność')}
+      else toast('Drzwi otwarte poza przystankiem');
+    }else toast('Drzwi zamknięte');
+  }else toast(b.doors?'Drzwi są otwarte':'Drzwi otworzy kierowca na przystanku');
+}
+function buyTicket(){if(state.points<5)return toast('Za mało punktów');state.points-=5;state.ticketUntil=Date.now()+10*60000;toast('Bilet kupiony na 10 minut');publishState(true)}
+function checkTickets(){
+  if(state.role!=='controller'){state.role='controller';$('controllerBtn').textContent='Rola: kontroler';toast('Jesteś kontrolerem. F sprawdza bilety.');publishState(true);return}
+  const b=state.riding||state.driving||nearestBus(220)||state.selectedBus;
+  if(!b)return toast('Brak autobusu do kontroli');
+  let fined=0,checked=0;
+  for(const p of b.passengers){checked++;if(!p.ticket||p.until<Date.now()){fined++;p.ticket=true;p.until=Date.now()+10*60000;state.points+=10}}
+  let remoteFined=0;
+  for(const [id,r] of remotes){if(dist(state.pos,r.pos)<260&&!r.ticketValid){remoteFined++;state.points+=10;publishEvent({type:'fine',target:id,amount:50,by:state.nick})}}
+  toast('Kontrola: sprawdzono '+checked+' pasażerów NPC, mandaty NPC '+fined+', graczy '+remoteFined+'. Premia +'+((fined+remoteFined)*10)+' pkt');
+  publishState(true);
+}
+$('boardBtn').onclick=boardOrExit;$('driveBtn').onclick=toggleDrive;$('doorBtn').onclick=toggleDoors;$('ticketBtn').onclick=buyTicket;$('checkBtn').onclick=checkTickets;
+$('controllerBtn').onclick=()=>{state.role=state.role==='controller'?'passenger':'controller';$('controllerBtn').textContent='Rola: '+(state.role==='controller'?'kontroler':'pasażer');toast(state.role==='controller'?'Jesteś kontrolerem biletów':'Jesteś pasażerem');publishState(true)};
+$('polandBtn').onclick=()=>{state.follow=false;$('followBtn').textContent='Kamera: wolna';map.flyTo({center:[19.4,52.1],zoom:5.6,pitch:0,bearing:0,duration:1800})};
+$('bialystokBtn').onclick=()=>{state.pos=[23.169,53.133];state.follow=true;$('followBtn').textContent='Kamera: podąża';map.flyTo({center:state.pos,zoom:14.6,pitch:state.pitch3d?58:0,duration:1600})};
+$('pitchBtn').onclick=()=>{state.pitch3d=!state.pitch3d;map.easeTo({pitch:state.pitch3d?58:0,duration:700})};
+$('followBtn').onclick=()=>{state.follow=!state.follow;$('followBtn').textContent='Kamera: '+(state.follow?'podąża':'wolna')};
+$('mobileToggle').onclick=()=>$('panel').classList.toggle('closed');
+if(innerWidth<820)$('panel').classList.add('closed');
+
+/* --- Multiplayer przez publiczny MQTT/WebSocket (działa na GitHub Pages) --- */
+const remotes=new Map();let mqttClient=null,mqttBrokerIndex=0;
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+const topicBase=()=> 'mapojazd-plus-omini-v1/'+state.room;
+function setMqttStatus(on,text){$('mqttStatus').innerHTML='<span class="dot '+(on?'on':'')+'"></span>Multiplayer: '+text}
+function connectMqtt(){
+  if(typeof mqtt==='undefined'){setMqttStatus(false,'brak biblioteki MQTT');return}
+  const url=BROKERS[mqttBrokerIndex%BROKERS.length];
+  setMqttStatus(false,'łączę…');
+  mqttClient=mqtt.connect(url,{clientId:'omini-'+state.id+'-'+Math.random().toString(36).slice(2,7),clean:true,connectTimeout:8000,reconnectPeriod:4000,
+    will:{topic:topicBase()+'/players/'+state.id,payload:JSON.stringify({id:state.id,offline:true}),qos:0,retain:false}});
+  mqttClient.on('connect',()=>{setMqttStatus(true,'online • pokój '+state.room);
+    mqttClient.subscribe([topicBase()+'/players/+',topicBase()+'/events',topicBase()+'/chat']);
+    publishState(true);addChat('System','Połączono z pokojem '+state.room)});
+  mqttClient.on('reconnect',()=>setMqttStatus(false,'ponowne łączenie…'));
+  mqttClient.on('offline',()=>setMqttStatus(false,'offline'));
+  mqttClient.on('error',e=>{console.warn('MQTT',e);setMqttStatus(false,'błąd brokera, próbuję zapasowy');
+    try{mqttClient.end(true)}catch(_){} mqttBrokerIndex++;setTimeout(connectMqtt,2500)});
+  mqttClient.on('message',(topic,payload)=>{
+    let msg;try{msg=JSON.parse(payload.toString())}catch(_){return}
+    if(topic.includes('/players/'))handleRemote(msg);
+    else if(topic.endsWith('/events'))handleEvent(msg);
+    else if(topic.endsWith('/chat')&&msg.id!==state.id)addChat(msg.nick||'Gracz',msg.text||'');
+  });
+}
+function publishState(force){
+  if(!mqttClient||!mqttClient.connected)return;
+  const now=Date.now();if(!force&&now-(publishState.t||0)<200)return;publishState.t=now;
+  mqttClient.publish(topicBase()+'/players/'+state.id,JSON.stringify({id:state.id,nick:state.nick,pos:state.pos,head:state.head,mode:state.mode,role:state.role,
+    ticketValid:Date.now()<state.ticketUntil,points:state.points,ts:now}),{qos:0,retain:false});
+}
+function publishEvent(ev){if(mqttClient&&mqttClient.connected)mqttClient.publish(topicBase()+'/events',JSON.stringify({...ev,from:state.id,ts:Date.now()}))}
+function handleEvent(ev){
+  if(ev.type==='fine'&&ev.target===state.id){state.points=Math.max(0,state.points-(ev.amount||50));state.ticketUntil=Date.now()+10*60000;
+    toast('Kontroler '+(ev.by||'')+' wystawił Ci mandat '+(ev.amount||50)+' pkt za brak biletu');publishState(true)}
+}
+function handleRemote(msg){
+  if(!msg||msg.id===state.id)return;
+  if(msg.offline){const r=remotes.get(msg.id);if(r){r.marker.remove();remotes.delete(msg.id);renderPlayers()}return}
+  if(!Array.isArray(msg.pos))return;
+  let r=remotes.get(msg.id);
+  if(!r){const el=markerEl('remoteMarker','🧑',msg.nick||'Gracz');const marker=new maplibregl.Marker({element:el}).setLngLat(msg.pos).addTo(map);
+    r={...msg,marker,el,seen:Date.now()};remotes.set(msg.id,r);toast((msg.nick||'Gracz')+' dołączył do gry')}
+  Object.assign(r,msg,{seen:Date.now()});r.marker.setLngLat(msg.pos);
+  r.el.querySelector('.body').textContent=(MODES[msg.mode]?.icon)||'🧑';
+  r.el.querySelector('.name').textContent=(msg.nick||'Gracz')+(msg.role==='controller'?' • kontroler':'')+(msg.ticketValid?' • bilet ✓':' • bez biletu');
+  renderPlayers();
+}
+function renderPlayers(){
+  const names=[state.nick+' (Ty)',...[...remotes.values()].map(r=>r.nick||'Gracz')];
+  $('players').textContent='Gracze online ('+names.length+'): '+names.join(', ');
+  $('hudOnline').textContent=names.length;
+}
+setInterval(()=>{const now=Date.now();for(const [id,r] of remotes)if(now-r.seen>12000){r.marker.remove();remotes.delete(id)}renderPlayers()},4000);
+function addChat(nick,text){const c=$('chat');const d=document.createElement('div');d.innerHTML='<b></b>: <span></span>';d.querySelector('b').textContent=nick;d.querySelector('span').textContent=text;c.appendChild(d);c.scrollTop=c.scrollHeight}
+function sendChat(){const text=$('chatInput').value.trim();if(!text)return;$('chatInput').value='';addChat(state.nick,text);
+  if(mqttClient&&mqttClient.connected)mqttClient.publish(topicBase()+'/chat',JSON.stringify({id:state.id,nick:state.nick,text}))}
+$('chatSend').onclick=sendChat;$('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat()});
+$('nick').addEventListener('change',e=>{state.nick=e.target.value.trim().slice(0,18)||state.nick;localStorage.setItem('mp-nick',state.nick);playerEl.querySelector('.name').textContent=state.nick;publishState(true);renderPlayers()});
+$('room').addEventListener('change',e=>{const room=e.target.value.trim().replace(/[^\w-]/g,'').slice(0,24);if(room){const u=new URL(location.href);u.searchParams.set('room',room);location.href=u.toString()}});
+connectMqtt();renderPlayers();
+addEventListener('beforeunload',()=>{if(mqttClient&&mqttClient.connected)mqttClient.publish(topicBase()+'/players/'+state.id,JSON.stringify({id:state.id,offline:true}))});
+
+/* --- Próba prawdziwego GTFS-RT zbiorkom.live (protobuf, bez klucza) --- */
+function readVarint(buf,i){let shift=0n,result=0n;while(i<buf.length){const b=buf[i++];result|=BigInt(b&0x7f)<<shift;if(!(b&0x80))break;shift+=7n}return[result,i]}
+function parseFields(buf){const fields=[];let i=0;while(i<buf.length){let tag;[tag,i]=readVarint(buf,i);const num=Number(tag>>3n),wire=Number(tag&7n);
+  if(wire===0){let v;[v,i]=readVarint(buf,i);fields.push({num,wire,value:v})}
+  else if(wire===2){let len;[len,i]=readVarint(buf,i);len=Number(len);fields.push({num,wire,value:buf.slice(i,i+len)});i+=len}
+  else if(wire===5){fields.push({num,wire,value:buf.slice(i,i+4)});i+=4}
+  else if(wire===1){fields.push({num,wire,value:buf.slice(i,i+8)});i+=8}
+  else break}return fields}
+function f32(bytes){return new DataView(bytes.buffer,bytes.byteOffset,4).getFloat32(0,true)}
+function extractVehiclePositions(buf){
+  const out=[];for(const f of parseFields(buf)){if(f.num!==2||f.wire!==2)continue; // FeedMessage.entity
+    for(const e of parseFields(f.value)){if(e.num!==4||e.wire!==2)continue; // FeedEntity.vehicle
+      let lat=null,lng=null,route='';
+      for(const v of parseFields(e.value)){
+        if(v.num===2&&v.wire===2){for(const p of parseFields(v.value)){if(p.num===1)lat=f32(p.value);if(p.num===2)lng=f32(p.value)}}
+        if(v.num===1&&v.wire===2){for(const t of parseFields(v.value)){if(t.num===5&&t.wire===2)route=new TextDecoder().decode(t.value)}}
+      }
+      if(lat&&lng&&lat>49&&lat<55&&lng>14&&lng<25)out.push({lat,lng,route});
+    }}
+  return out;
+}
+let liveMarkers=[];
+async function tryLiveFeed(){
+  const urls=[
+    'https://api.zbiorkom.live/api6-open/bialystok/gtfsRealtime/default/vehiclePositions,tripUpdates,serviceAlerts',
+    'https://api.zbiorkom.live/api6-open/bialystok/gtfsRealtime/default/tripUpdates,serviceAlerts'];
+  for(const url of urls){
+    try{
+      const res=await fetch(url,{mode:'cors',cache:'no-store'});
+      if(!res.ok)throw new Error('HTTP '+res.status);
+      const buf=new Uint8Array(await res.arrayBuffer());
+      const vehicles=extractVehiclePositions(buf);
+      if(vehicles.length){
+        liveMarkers.forEach(m=>m.remove());liveMarkers=vehicles.slice(0,250).map(v=>{
+          const el=markerEl('busMarker',v.route||'GPS','LIVE GPS');el.querySelector('.body').style.background='#22c55e';
+          return new maplibregl.Marker({element:el}).setLngLat([v.lng,v.lat]).addTo(map)});
+        $('feedStatus').innerHTML='<span class="dot on"></span>LIVE GPS BKM: '+vehicles.length+' pojazdów';
+        $('truthNote').innerHTML='<span class="good">LIVE GPS działa:</span> zielone znaczniki to pozycje z feedu zbiorkom.live. Żółte autobusy to grywalna symulacja rozkładowa po przystankach BKM.';
+        return;
+      }
+      $('feedStatus').innerHTML='<span class="dot on"></span>Feed BKM odpowiada, brak pozycji GPS';
+      $('truthNote').innerHTML='<span class="warn">Feed GTFS-RT odpowiada, ale nie zawiera pozycji GPS pojazdów</span> (tylko aktualizacje kursów/alerty), więc autobusy w grze są symulacją rozkładową zależną od godziny.';
+      return;
+    }catch(e){console.warn('Feed BKM niedostępny z przeglądarki',url,e)}
+  }
+  $('feedStatus').innerHTML='<span class="dot"></span>Feed BKM: niedostępny z przeglądarki';
+}
+setInterval(tryLiveFeed,60000);
+
+/* --- Pętla gry --- */
+let panelTimer=0;
+function frame(nowMs){
+  requestAnimationFrame(frame);
+  const dt=clamp((nowMs-state.last)/1000,0,0.05);state.last=nowMs;
+  for(const b of buses)updateBus(b,dt);
+  ensureBusMarkers();
+
+  const k=state.keys;
+  let ix=(k.d||k.arrowright?1:0)-(k.a||k.arrowleft?1:0)+state.joy[0];
+  let iy=(k.w||k.arrowup?1:0)-(k.s||k.arrowdown?1:0)+state.joy[1];
+  const mag=Math.hypot(ix,iy);if(mag>1){ix/=mag;iy/=mag}
+
+  if(state.driving){
+    const b=state.driving;
+    if(!b.doors){
+      if(k.w||k.arrowup||state.joy[1]>0.25)b.speed+=9*dt;
+      if(k.s||k.arrowdown||state.joy[1]<-0.25)b.speed-=14*dt;
+      if(!k.w&&!k.s&&Math.abs(state.joy[1])<=0.25)b.speed*=Math.pow(0.35,dt);
+      b.speed=clamp(b.speed,-6,24);
+      const steer=((k.d||k.arrowright)?1:0)-((k.a||k.arrowleft)?1:0)+state.joy[0];
+      if(Math.abs(b.speed)>0.3)b.head=(b.head+steer*42*dt*Math.sign(b.speed)+360)%360;
+      b.pos=move(b.pos,b.head,b.speed*dt);
+      // aktualizuj postęp na trasie do najbliższego punktu linii
+      let bestD=1e18;for(let i=0;i<b.line.coords.length;i++){const d=dist(b.pos,b.line.coords[i]);if(d<bestD){bestD=d;b.dist=b.line.cum[i]}}
+      b.next=nextStopIndex(b);
+    }else b.speed=0;
+    state.pos=b.pos;state.head=b.head;state.vel=Math.abs(b.speed);
+  }else if(state.riding){
+    state.pos=state.riding.pos;state.head=state.riding.head;state.vel=Math.abs(state.riding.speed);
+  }else{
+    const m=MODES[state.mode],boost=(k.shift?1.7:1);
+    if(mag>0.08){state.head=(deg(Math.atan2(ix,iy))+360)%360;state.vel+=(m.speed*boost*Math.min(1,mag)-state.vel)*Math.min(1,dt*5)}
+    else state.vel*=Math.pow(0.02,dt);
+    if(state.vel>0.2)state.pos=move(state.pos,state.head,state.vel*dt);
+  }
+  playerMarker.setLngLat(state.pos);
+  playerEl.querySelector('.name').textContent=state.nick+(state.role==='controller'?' • kontroler':'');
+  if(state.follow)map.jumpTo({center:state.pos,pitch:state.pitch3d?58:0});
+
+  panelTimer+=dt;
+  if(panelTimer>0.5){panelTimer=0;renderPanel();
+    const now=polandNow();$('clock').innerHTML=fmtTime(now)+'<small>'+now.toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long'})+' • Polska</small>';
+    $('hudSpeed').textContent=Math.round(state.vel*3.6)+' km/h';
+    $('hudPoints').textContent=state.points;
+    const left=state.ticketUntil-Date.now();
+    $('hudTicket').textContent=left>0?Math.ceil(left/60000)+' min':'brak';
+    $('hudTicket').style.color=left>0?'#86efac':'#fda4af';
+    if(state.selectedBus&&!state.riding&&!state.driving){const near=nearestBus(180);if(near&&near!==state.selectedBus)selectBus(near)}
+  }
+  publishState(false);
+}
+requestAnimationFrame(frame);
+setInterval(()=>{ // odśwież skład autobusów co godzinę / przy zmianie godzin kursowania
+  const keep=state.selectedBus?.uid;for(const b of buses)if(b.marker)b.marker.remove();buildBuses();state.riding=null;state.driving=null;
+  state.selectedBus=buses.find(b=>b.uid===keep)||buses[0];renderPanel();
+},3600000);
+toast('Start: Białystok. WASD / joystick, E wsiadanie, multiplayer online w pokoju '+state.room);
+</script>
+</body>
+</html>
